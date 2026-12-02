@@ -189,7 +189,8 @@ async function deleteMenuItem(id: string): Promise<void> {
 }
 
 async function updateSettings(s: Settings): Promise<void> {
-  const { error } = await supabase.from('settings').update(toSettingsRow(s)).eq('id', 1)
+  // 행이 없으면 생성, 있으면 갱신 (update만 쓰면 행이 없을 때 조용히 무시되어 초기화됨)
+  const { error } = await supabase.from('settings').upsert({ id: 1, ...toSettingsRow(s) })
   if (error) console.error('updateSettings', error)
 }
 
