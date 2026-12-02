@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import { useStore } from '../store'
 import { won } from '../lib/format'
 
 export default function Hostess() {
   const { spaces, settings, girlsIn, girlAmount } = useStore()
+  const [openPersons, setOpenPersons] = useState(false)
 
   const members = settings.members ?? []
   // 회사를 맨 앞으로 (나머지는 등록 순서 유지)
@@ -51,38 +53,50 @@ export default function Hostess() {
       </div>
       <p className="muted summary">개점 후 현재까지 · 6만원 = 0.5개 기준</p>
 
-      <div className="summary-card">
+      <button
+        type="button"
+        className="summary-card"
+        onClick={() => setOpenPersons((v) => !v)}
+        style={{ width: '100%', border: 'none', textAlign: 'left', cursor: 'pointer' }}
+      >
         <div className="summary-card__label">전체 TC 합계</div>
         <div className="summary-card__big">{won(grand)}원</div>
-      </div>
-
-      <h2 className="section-title">아가씨별</h2>
-      {personRows.length === 0 ? (
-        <p className="muted">아직 아가씨가 없어요. 방에서 추가하세요.</p>
-      ) : (
-        <div className="name-list">
-          {personRows.map((r) => {
-            const color = colorOf(r.eff)
-            return (
-              <div className="name-row" key={`${r.name}|${r.eff ?? ''}`}>
-                <span className="name-row__name" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span
-                    className="dot"
-                    style={{
-                      background: color || 'transparent',
-                      border: color ? 'none' : '1.5px solid var(--border)',
-                    }}
-                  />
-                  {r.name}
-                  <span className="muted" style={{ fontWeight: 500, fontSize: 12 }}>
-                    {[...r.rooms].join(', ')}
-                  </span>
-                </span>
-                <span className="name-row__amt">{gae(r.amount)}</span>
-              </div>
-            )
-          })}
+        <div className="summary-card__label" style={{ marginTop: 6 }}>
+          {openPersons ? '▴ 아가씨별 닫기' : '▾ 눌러서 아가씨별 보기'}
         </div>
+      </button>
+
+      {openPersons && (
+        <>
+          <h2 className="section-title">아가씨별</h2>
+          {personRows.length === 0 ? (
+            <p className="muted">아직 아가씨가 없어요. 방에서 추가하세요.</p>
+          ) : (
+            <div className="name-list">
+              {personRows.map((r) => {
+                const color = colorOf(r.eff)
+                return (
+                  <div className="name-row" key={`${r.name}|${r.eff ?? ''}`}>
+                    <span className="name-row__name" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <span
+                        className="dot"
+                        style={{
+                          background: color || 'transparent',
+                          border: color ? 'none' : '1.5px solid var(--border)',
+                        }}
+                      />
+                      {r.name}
+                      <span className="muted" style={{ fontWeight: 500, fontSize: 12 }}>
+                        {[...r.rooms].join(', ')}
+                      </span>
+                    </span>
+                    <span className="name-row__amt">{gae(r.amount)}</span>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </>
       )}
 
       <h2 className="section-title">멤버별</h2>
