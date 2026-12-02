@@ -95,6 +95,30 @@ export default function Room() {
         </div>
       )}
 
+      {space.drinkLog && space.drinkLog.length > 0 && (
+        <>
+          <h2 className="section-title">
+            주류 추가 시간 ({space.drinkLog.length}병)
+          </h2>
+          <div className="drink-log">
+            {space.drinkLog.map((e, i) => (
+              <div className="drink-log__row" key={e.id}>
+                <span className="drink-log__no">{i + 1}</span>
+                <span className="drink-log__time">
+                  {new Date(e.time).toLocaleTimeString('ko-KR', {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    second: '2-digit',
+                    hour12: false,
+                  })}
+                </span>
+                <span className="drink-log__name">{e.name}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+
       <h2 className="section-title">
         아가씨 ({girls.length}) · TC {won(tcTotal(space))}원
       </h2>

@@ -1,5 +1,5 @@
 import { supabase } from './lib/supabase'
-import type { ClosureRecord, ClosureRoom, Hostess, MenuItem, OrderItem, Settings, Space, TcRecord } from './types'
+import type { ClosureRecord, ClosureRoom, DrinkLog, Hostess, MenuItem, OrderItem, Settings, Space, TcRecord } from './types'
 
 // 2단계: Supabase(Postgres + Realtime)로 데이터를 공유한다.
 // 화면 코드(store.tsx)는 storage의 fetch/update/subscribe만 사용한다.
@@ -36,6 +36,7 @@ interface SpaceRow {
   customer: string
   orders: OrderItem[] | null
   tc_log: TcRecord[] | null
+  drink_log: DrinkLog[] | null
   opened_at: number | null
 }
 const fromSpaceRow = (r: SpaceRow): Space => ({
@@ -45,6 +46,7 @@ const fromSpaceRow = (r: SpaceRow): Space => ({
   customer: r.customer,
   orders: r.orders ?? [],
   tcLog: r.tc_log ?? [],
+  drinkLog: r.drink_log ?? [],
   openedAt: r.opened_at,
 })
 const toSpaceRow = (p: Partial<Space>): Record<string, unknown> => {
@@ -54,6 +56,7 @@ const toSpaceRow = (p: Partial<Space>): Record<string, unknown> => {
   if (p.customer !== undefined) row.customer = p.customer
   if (p.orders !== undefined) row.orders = p.orders
   if (p.tcLog !== undefined) row.tc_log = p.tcLog
+  if (p.drinkLog !== undefined) row.drink_log = p.drinkLog
   if (p.openedAt !== undefined) row.opened_at = p.openedAt
   return row
 }

@@ -14,6 +14,14 @@ export interface TcRecord {
   label: string // "반타임", "1타임", "1.5타임"
 }
 
+// 술 한 병이 추가될 때마다 그 시각을 기록한다. (주류 추가 시간 나열용)
+export interface DrinkLog {
+  id: string
+  menuId: string
+  name: string // 추가 당시 메뉴명 스냅샷
+  time: number // 추가된 시각(ms)
+}
+
 export interface Space {
   id: string
   label: string // "401", "홀1", "바1"
@@ -21,6 +29,7 @@ export interface Space {
   customer: string // 누구 손님 (자유 입력)
   orders: OrderItem[]
   tcLog: TcRecord[] // 끝난 아가씨 TC 누적
+  drinkLog: DrinkLog[] // 술 추가 시각 로그 (추가된 순서대로)
   openedAt: number | null // 첫 주문 시각, null이면 빈 곳
 }
 

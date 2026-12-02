@@ -197,29 +197,59 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           { id: newId(), menuId: m.id, name: m.name, price: m.price, qty: 1 },
         ]
     const openedAt = s.openedAt ?? Date.now()
+    // 술 한 병 추가 → 추가 시각을 로그에 남긴다.
+    const drinkLog = [
+      ...(s.drinkLog ?? []),
+      { id: newId(), menuId: m.id, name: m.name, time: Date.now() },
+    ]
     setSpaces((prev) =>
-      prev.map((x) => (x.id === spaceId ? { ...x, orders, openedAt } : x)),
+      prev.map((x) => (x.id === spaceId ? { ...x, orders, openedAt, drinkLog } : x)),
     )
     void storage.updateSpace(spaceId, { orders, openedAt })
+    void storage.updateSpace(spaceId, { drinkLog }) // 별도 저장(컬럼 없을 때도 주문은 안전)
   }
 
   const changeQty = (spaceId: string, orderId: string, delta: number) => {
     const s = spaces.find((x) => x.id === spaceId)
     if (!s) return
+    const target = s.orders.find((o) => o.id === orderId)
     const orders = s.orders
       .map((o) => (o.id === orderId ? { ...o, qty: o.qty + delta } : o))
       .filter((o) => o.qty > 0)
+    // +1이면 추가 시각 기록, −1이면 같은 메뉴의 가장 최근 기록 1개 제거.
+    let drinkLog = s.drinkLog ?? []
+    if (target) {
+      if (delta > 0) {
+        drinkLog = [
+          ...drinkLog,
+          { id: newId(), menuId: target.menuId, name: target.name, time: Date.now() },
+        ]
+      } else if (delta < 0) {
+        let removed = false
+        drinkLog = [...drinkLog]
+          .reverse()
+          .filter((e) => {
+            if (!removed && e.menuId === target.menuId) {
+              removed = true
+              return false
+            }
+            return true
+          })
+          .reverse()
+      }
+    }
     setSpaces((prev) =>
-      prev.map((x) => (x.id === spaceId ? { ...x, orders } : x)),
+      prev.map((x) => (x.id === spaceId ? { ...x, orders, drinkLog } : x)),
     )
     void storage.updateSpace(spaceId, { orders })
+    void storage.updateSpace(spaceId, { drinkLog })
   }
 
   const clearSpace = (spaceId: string) => {
     setSpaces((prev) =>
       prev.map((s) =>
         s.id === spaceId
-          ? { ...s, customer: '', orders: [], tcLog: [], openedAt: null }
+          ? { ...s, customer: '', orders: [], tcLog: [], drinkLog: [], openedAt: null }
           : s,
       ),
     )
@@ -229,6 +259,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       tcLog: [],
       openedAt: null,
     })
+    void storage.updateSpace(spaceId, { drinkLog: [] })
 
     const affected = hostesses.filter((h) => h.roomId === spaceId)
     setHostesses((prev) =>
@@ -343,8 +374,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     void storage.insertClosure(record)
     setClosures((prev) => [record, ...prev])
 
-    setSpaces((prev) => prev.map((s) => ({ ...s, customer: '', orders: [], tcLog: [], openedAt: null })))
-    spaces.forEach((s) => void storage.updateSpace(s.id, { customer: '', orders: [], tcLog: [], openedAt: null }))
+    setSpaces((prev) => prev.map((s) => ({ ...s, customer: '', orders: [], tcLog: [], drinkLog: [], openedAt: null })))
+    spaces.forEach((s) => {
+      void storage.updateSpace(s.id, { customer: '', orders: [], tcLog: [], openedAt: null })
+      void storage.updateSpace(s.id, { drinkLog: [] })
+    })
     setHostesses((prev) => prev.map((h) => ({ ...h, roomId: null, enteredAt: null, working: false, times: 0 })))
     hostesses.forEach((h) => void storage.updateHostess(h.id, { roomId: null, enteredAt: null, working: false, times: 0 }))
     const s = { ...settings, venueOpenedAt: null }
