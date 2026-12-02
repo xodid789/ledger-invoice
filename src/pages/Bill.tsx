@@ -57,12 +57,14 @@ export default function Bill() {
                 const svc = Math.min(o.service || 0, o.qty)
                 return (
                   <div className="lux-line" key={o.id}>
-                    <span className="lux-item">{o.name}</span>
-                    <span className="lux-lead" />
-                    <span className="lux-qty">
-                      ×{o.qty}
-                      {svc > 0 && <em> ({space.customer ? `${space.customer} ` : ''}S.V {svc})</em>}
+                    <span className="lux-item">
+                      {o.name}
+                      <span className="lux-qty">
+                        {o.qty}병
+                        {svc > 0 && <em> ({space.customer ? `${space.customer} ` : ''}S.V {svc})</em>}
+                      </span>
                     </span>
+                    <span className="lux-lead" />
                     <span className="lux-amt">{won(o.price * (o.qty - svc))}</span>
                   </div>
                 )
