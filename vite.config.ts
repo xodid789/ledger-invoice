@@ -8,6 +8,12 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      workbox: {
+        // 새 배포가 즉시 반영되도록(대기 중 SW 건너뛰기 + 오래된 캐시 정리)
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
+      },
       manifest: {
         name: '룸 보드',
         short_name: '룸 보드',
