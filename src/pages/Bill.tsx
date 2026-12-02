@@ -5,14 +5,21 @@ import { formatDate, todayStr, won } from '../lib/format'
 export default function Bill() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { spaces, settings, girlsIn, girlAmount, tcTotal, roomFee, spaceTotal } = useStore()
+  const { spaces, settings, girlsIn, girlAmount, memberColor, tcTotal, roomFee, spaceTotal } =
+    useStore()
   const space = spaces.find((s) => s.id === id)
   if (!space) return <p className="muted">공간을 찾을 수 없습니다.</p>
 
   const girls = girlsIn(space)
-  const tcMap = new Map<string, number>()
-  girls.forEach((g) => tcMap.set(g.name, (tcMap.get(g.name) || 0) + girlAmount(g)))
-  const tcGirls = [...tcMap.entries()].sort((a, b) => b[1] - a[1])
+  // 멤버가 다르면 같은 이름이라도 따로 (이름+멤버 기준)
+  const tcMap = new Map<string, { name: string; memberId: string | null; amount: number }>()
+  girls.forEach((g) => {
+    const key = `${g.name}|${g.memberId ?? ''}`
+    const e = tcMap.get(key)
+    if (e) e.amount += girlAmount(g)
+    else tcMap.set(key, { name: g.name, memberId: g.memberId, amount: girlAmount(g) })
+  })
+  const tcGirls = [...tcMap.values()].sort((a, b) => b.amount - a.amount)
   const rt = roomFee(space)
 
   return (
@@ -77,12 +84,23 @@ export default function Bill() {
                   <span className="lux-amt">{won(tcTotal(space))}</span>
                 </div>
                 <div className="lux-girls">
-                  {tcGirls.map(([name, amt]) => (
-                    <div className="lux-girl" key={name}>
-                      <div className="lux-girl-amt">{won(amt)}</div>
-                      <div className="lux-girl-name">{name}</div>
-                    </div>
-                  ))}
+                  {tcGirls.map((g, i) => {
+                    const color = memberColor(g.memberId)
+                    return (
+                      <div className="lux-girl" key={`${g.name}|${g.memberId ?? ''}|${i}`}>
+                        <div className="lux-girl-amt">{won(g.amount)}</div>
+                        <div className="lux-girl-name">
+                          {color && (
+                            <span
+                              className="dot"
+                              style={{ background: color, marginRight: 4, verticalAlign: 'middle' }}
+                            />
+                          )}
+                          {g.name}
+                        </div>
+                      </div>
+                    )
+                  })}
                 </div>
               </>
             )}
