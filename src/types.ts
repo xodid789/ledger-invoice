@@ -6,12 +6,12 @@ export interface OrderItem {
   qty: number // 병 수
 }
 
-// 방에서 끝난(나간) 아가씨의 TC 기록 — 마감 전까지 계산서에 남는다.
+// (레거시) 예전 아가씨 TC 기록 — 새 모델에서는 사용하지 않음, 호환용으로 유지.
 export interface TcRecord {
   id: string
   name: string
   amount: number
-  label: string // "반타임", "1타임", "1.5타임"
+  label: string
 }
 
 // 술 한 병이 추가될 때마다 그 시각을 기록한다. (주류 추가 시간 나열용)
@@ -22,30 +22,49 @@ export interface DrinkLog {
   time: number // 추가된 시각(ms)
 }
 
-export interface Space {
+// 멤버: 아가씨를 관리하는 직원. 각자 지정 색이 있다. color '' = 무색(기본)
+export interface Member {
   id: string
-  label: string // "401", "홀1", "바1"
-  group: string // 표시 구역: 4층 / 5층 / 홀 / 바
-  customer: string // 누구 손님 (자유 입력)
-  orders: OrderItem[]
-  tcLog: TcRecord[] // 끝난 아가씨 TC 누적
-  drinkLog: DrinkLog[] // 술 추가 시각 로그 (추가된 순서대로)
-  openedAt: number | null // 첫 주문 시각, null이면 빈 곳
+  name: string
+  color: string
 }
 
+// 아가씨 1명 (방에 직접 추가). TC는 시작시간부터 블록 단위로 오른다.
+export interface Girl {
+  id: string
+  name: string
+  memberId: string | null // 소속 멤버(색), null이면 무소속
+  startAt: number // 시작 시각(ms) — 직접 지정/수정 가능
+  endAt: number | null // 끝나는 시각, null이면 진행 중(현재까지 계산)
+  amountOverride: number | null // 직접 수정한 금액, null이면 자동 계산
+}
+
+export interface Space {
+  id: string
+  label: string // "401", "501"
+  group: string // 표시 구역: 4층 / 5층 ...
+  customer: string // 누구 손님 (자유 입력)
+  orders: OrderItem[]
+  tcLog: TcRecord[] // (레거시) 미사용
+  drinkLog: DrinkLog[] // 술 추가 시각 로그 (추가된 순서대로)
+  girls: Girl[] // 이 방의 아가씨들
+  openedAt: number | null // 첫 주문/입장 시각, null이면 빈 곳
+}
+
+// (레거시) 예전 전역 아가씨 — 새 모델에서는 사용하지 않음, 호환용으로 유지.
 export interface Hostess {
   id: string
   name: string
-  working: boolean // 출근 여부
-  roomId: string | null // 현재 들어간 방, null이면 대기
-  enteredAt: number | null // 현재 타임 시작 시각 (카운트다운 기준), 연장 시 갱신
-  times: number // 누적 타임(시간) 수
+  working: boolean
+  roomId: string | null
+  enteredAt: number | null
+  times: number
 }
 
 export interface MenuItem {
   id: string
   name: string
-  abbr: string // 현황판 약칭, 예: "골12"
+  abbr: string // 현황판 약칭
   price: number
 }
 
@@ -67,8 +86,11 @@ export interface ClosureRecord {
 
 export interface Settings {
   venueName: string // 업장명 (계산서 상단)
-  hourlyRate: number // 아가씨 시간당 요금 (TC), 기본 120000. 반타임은 절반.
-  roomCharge: number // 룸티 — 방(4·5층), 기본 70000
+  hourlyRate: number // (레거시) 미사용
+  roomCharge: number // 룸티 — 방, 기본 70000
   hallBarCharge: number // 룸티 — 홀·바, 기본 50000
+  members: Member[] // 멤버(색) 목록
+  tcBlockMinutes: number // TC 블록 길이(분), 기본 30
+  tcBlockAmount: number // TC 블록당 금액(원), 기본 60000
   venueOpenedAt: number | null // 오픈 기록 시각
 }

@@ -1,7 +1,20 @@
+import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useStore } from '../store'
 import { won } from '../lib/format'
-import { clock, hostessTimer } from '../lib/timer'
+import type { Girl } from '../types'
+
+function hm(ms: number): string {
+  const d = new Date(ms)
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+function hmToToday(s: string): number | null {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(s.trim())
+  if (!m) return null
+  const d = new Date()
+  d.setHours(Number(m[1]), Number(m[2]), 0, 0)
+  return d.getTime()
+}
 
 export default function Room() {
   const { id } = useParams()
@@ -10,33 +23,70 @@ export default function Room() {
     now,
     spaces,
     menu,
-    hostesses,
-    hostessesIn,
+    settings,
     bottleCount,
     drinkTotal,
     tcTotal,
     roomFee,
     spaceTotal,
-    hostessTC,
+    girlsIn,
+    girlAmount,
+    girlElapsed,
+    memberColor,
     setCustomer,
     addOrder,
     changeQty,
     clearSpace,
-    assignRoom,
-    extendTime,
+    addGirl,
+    updateGirl,
+    removeGirl,
   } = useStore()
+
+  const members = settings.members ?? []
+  const [gName, setGName] = useState('')
+  const [gMember, setGMember] = useState('')
+  const [gStart, setGStart] = useState(hm(Date.now()))
 
   const space = spaces.find((s) => s.id === id)
   if (!space) return <p className="muted">공간을 찾을 수 없습니다.</p>
-
-  const girls = hostessesIn(space.id)
-  const available = hostesses.filter((h) => h.working && h.roomId === null)
+  const girls = girlsIn(space)
 
   function handleClose() {
     if (confirm(`${space!.label} 마감하고 비울까요? (기록이 모두 지워집니다)`)) {
       clearSpace(space!.id)
       navigate('/')
     }
+  }
+
+  function handleAddGirl() {
+    const name = gName.trim()
+    if (!name) return
+    const startAt = hmToToday(gStart) ?? Date.now()
+    addGirl(space!.id, { name, memberId: gMember || null, startAt })
+    setGName('')
+    setGStart(hm(Date.now()))
+  }
+
+  function editStart(g: Girl) {
+    const v = prompt('시작 시간 (HH:MM)', hm(g.startAt))
+    if (v == null) return
+    const t = hmToToday(v)
+    if (t != null) updateGirl(space!.id, g.id, { startAt: t })
+  }
+  function editAmount(g: Girl) {
+    const v = prompt('금액(원) — 비우면 자동 계산', String(girlAmount(g)))
+    if (v == null) return
+    const t = v.trim()
+    updateGirl(space!.id, g.id, { amountOverride: t === '' ? null : Number(t) || 0 })
+  }
+  function toggleEnd(g: Girl) {
+    updateGirl(space!.id, g.id, { endAt: g.endAt == null ? Date.now() : null })
+  }
+  function editEnd(g: Girl) {
+    const v = prompt('끝나는 시간 (HH:MM)', hm(g.endAt ?? Date.now()))
+    if (v == null) return
+    const t = hmToToday(v)
+    if (t != null) updateGirl(space!.id, g.id, { endAt: t })
   }
 
   return (
@@ -65,11 +115,7 @@ export default function Room() {
       <h2 className="section-title">메뉴 (누르면 주문 추가)</h2>
       <div className="menu-grid">
         {menu.map((m) => (
-          <button
-            key={m.id}
-            className="menu-btn"
-            onClick={() => addOrder(space.id, m)}
-          >
+          <button key={m.id} className="menu-btn" onClick={() => addOrder(space.id, m)}>
             <b>{m.name}</b>
             <span>{won(m.price)}원</span>
           </button>
@@ -97,16 +143,10 @@ export default function Room() {
 
       {space.drinkLog && space.drinkLog.length > 0 && (
         <>
-          <h2 className="section-title">
-            주류 추가 시간 ({space.drinkLog.length}병)
-          </h2>
-          <div
-            className="drink-log"
-            style={{ display: 'flex', flexDirection: 'column', gap: 6, margin: '4px 0 8px' }}
-          >
+          <h2 className="section-title">주류 추가 시간 ({space.drinkLog.length}병)</h2>
+          <div className="drink-log" style={{ display: 'flex', flexDirection: 'column', gap: 6, margin: '4px 0 8px' }}>
             {space.drinkLog.map((e, i) => (
               <div
-                className="drink-log__row"
                 key={e.id}
                 style={{
                   display: 'flex',
@@ -119,7 +159,6 @@ export default function Room() {
                 }}
               >
                 <span
-                  className="drink-log__no"
                   style={{
                     flex: '0 0 auto',
                     minWidth: 24,
@@ -136,99 +175,99 @@ export default function Room() {
                 >
                   {i + 1}
                 </span>
-                <span
-                  className="drink-log__time"
-                  style={{
-                    flex: '0 0 auto',
-                    fontVariantNumeric: 'tabular-nums',
-                    fontWeight: 700,
-                    color: 'var(--primary)',
-                    fontSize: 15,
-                  }}
-                >
-                  {new Date(e.time).toLocaleTimeString('ko-KR', {
-                    hour: '2-digit',
-                    minute: '2-digit',
-                    second: '2-digit',
-                    hour12: false,
-                  })}
+                <span style={{ flex: '0 0 auto', fontVariantNumeric: 'tabular-nums', fontWeight: 700, color: 'var(--primary)', fontSize: 15 }}>
+                  {new Date(e.time).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false })}
                 </span>
-                <span
-                  className="drink-log__name"
-                  style={{ flex: '1 1 auto', fontWeight: 600 }}
-                >
-                  {e.name}
-                </span>
+                <span style={{ flex: '1 1 auto', fontWeight: 600 }}>{e.name}</span>
               </div>
             ))}
           </div>
         </>
       )}
 
-      <h2 className="section-title">
-        아가씨 ({girls.length}) · TC {won(tcTotal(space))}원
-      </h2>
-      {girls.length === 0 ? (
-        <p className="muted">아직 없음</p>
-      ) : (
-        <div className="aga-list">
+      <h2 className="section-title">아가씨 ({girls.length}) · TC {won(tcTotal(space))}원</h2>
+
+      <div className="girl-add">
+        <input
+          type="text"
+          placeholder="아가씨 이름"
+          value={gName}
+          onChange={(e) => setGName(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') handleAddGirl()
+          }}
+        />
+        <select value={gMember} onChange={(e) => setGMember(e.target.value)}>
+          <option value="">멤버</option>
+          {members.map((m) => (
+            <option key={m.id} value={m.id}>
+              {m.name}
+            </option>
+          ))}
+        </select>
+        <input type="time" value={gStart} onChange={(e) => setGStart(e.target.value)} />
+        <button className="btn btn-primary" onClick={handleAddGirl}>
+          + 추가
+        </button>
+      </div>
+      {members.length === 0 && (
+        <p className="muted">※ ‘설정 › 멤버’에서 멤버와 색을 먼저 등록하면 색으로 구분돼요.</p>
+      )}
+
+      {girls.length > 0 && (
+        <div className="girl-list">
           {girls.map((g) => {
-            const t = hostessTimer(g, now)
-            const cls = t ? (t.overtime ? 'over' : t.warn ? 'warn' : '') : ''
-            const disp = t
-              ? t.overtime
-                ? `초과 ${clock(-t.remaining)}`
-                : clock(t.remaining)
-              : '—'
+            const color = memberColor(g.memberId)
+            const ended = g.endAt != null
             return (
-              <div className={`aga-row ${cls}`} key={g.id}>
-                <span className="light light--red" />
-                <span className="aga-name">{g.name}</span>
-                {t?.half && <span className="badge-half">반타임</span>}
-                <span className="aga-time">{g.times}타임</span>
-                <span className={`clock ${cls}`}>{disp}</span>
-                <span className="aga-tc">{won(hostessTC(g))}원</span>
-                <button
-                  className="btn btn-sm btn-primary"
-                  onClick={() => extendTime(g.id)}
-                >
-                  연장
-                </button>
-                <button
-                  className="icon-btn"
-                  onClick={() => assignRoom(g.id, null)}
-                  aria-label="빼기"
-                >
-                  ✕
-                </button>
+              <div key={g.id} className={`girl-row ${ended ? 'girl-row--ended' : ''}`}>
+                <span
+                  className="dot"
+                  style={{
+                    background: color || 'transparent',
+                    border: color ? 'none' : '1.5px solid var(--border)',
+                  }}
+                />
+                <span className="girl-name">{g.name}</span>
+                <span className="girl-time">
+                  {hm(g.startAt)}
+                  {ended ? ` ~ ${hm(g.endAt as number)}` : ' ~'}
+                  {' · '}
+                  {girlElapsed(g)}
+                  {g.amountOverride != null && ' · 수정'}
+                </span>
+                <span className="girl-amt">{won(girlAmount(g))}원</span>
+                <div className="girl-btns">
+                  <button onClick={() => editStart(g)}>시작</button>
+                  <button onClick={() => editAmount(g)}>금액</button>
+                  {ended ? (
+                    <>
+                      <button onClick={() => editEnd(g)}>끝시간</button>
+                      <button onClick={() => toggleEnd(g)}>재개</button>
+                    </>
+                  ) : (
+                    <button className="girl-end" onClick={() => toggleEnd(g)}>
+                      끝내기
+                    </button>
+                  )}
+                  <button
+                    className="icon-btn"
+                    onClick={() => {
+                      if (confirm(`${g.name} 삭제할까요?`)) removeGirl(space.id, g.id)
+                    }}
+                    aria-label="삭제"
+                  >
+                    ✕
+                  </button>
+                </div>
               </div>
             )
           })}
         </div>
       )}
-      {space.tcLog.length > 0 && (
-        <p className="muted ended-note">
-          끝난 아가씨:{' '}
-          {space.tcLog.map((r) => `${r.name}(${r.label} ${won(r.amount)}원)`).join(', ')}
-        </p>
-      )}
-      {available.length > 0 && (
-        <div className="chips chips--add">
-          <span className="muted add-label">대기 중 추가:</span>
-          {available.map((h) => (
-            <button
-              className="chip chip--add"
-              key={h.id}
-              onClick={() => assignRoom(h.id, space.id)}
-            >
-              + {h.name}
-            </button>
-          ))}
-        </div>
-      )}
-      {hostesses.length === 0 && (
-        <p className="muted">‘아가씨’ 탭에서 출근 등록을 먼저 하세요.</p>
-      )}
+      <p className="muted" style={{ fontSize: 12 }}>
+        현재 시각 {hm(now)} · 금액은 {settings.tcBlockMinutes || 30}분마다 {won(settings.tcBlockAmount || 60000)}원씩 오릅니다.
+      </p>
 
       <div className="room-foot">
         <div className="room-sums">
@@ -251,10 +290,7 @@ export default function Room() {
             <b>{won(spaceTotal(space))}원</b>
           </div>
         </div>
-        <button
-          className="btn btn-primary"
-          onClick={() => navigate(`/bill/${space.id}`)}
-        >
+        <button className="btn btn-primary" onClick={() => navigate(`/bill/${space.id}`)}>
           계산서 출력
         </button>
       </div>

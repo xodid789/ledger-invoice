@@ -5,50 +5,21 @@ import { formatDate, todayStr, won } from '../lib/format'
 export default function Bill() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const {
-    spaces,
-    settings,
-    hostessesIn,
-    hostessTC,
-    hostessTimeLabel,
-    drinkTotal,
-    tcTotal,
-    roomFee,
-    spaceTotal,
-  } = useStore()
+  const { spaces, settings, girlsIn, girlAmount, drinkTotal, tcTotal, roomFee, spaceTotal } =
+    useStore()
   const space = spaces.find((s) => s.id === id)
   if (!space) return <p className="muted">공간을 찾을 수 없습니다.</p>
 
-  const girls = hostessesIn(space.id)
-  const hasTc = space.tcLog.length > 0 || girls.length > 0
-
+  const girls = girlsIn(space)
   // 같은 이름끼리 합산
-  const tcRows = (() => {
-    const map = new Map<string, { labels: string[]; amount: number }>()
-    for (const r of space.tcLog)
-      map.has(r.name)
-        ? (map.get(r.name)!.labels.push(r.label), (map.get(r.name)!.amount += r.amount))
-        : map.set(r.name, { labels: [r.label], amount: r.amount })
-    for (const g of girls) {
-      const lbl = hostessTimeLabel(g), amt = hostessTC(g)
-      map.has(g.name)
-        ? (map.get(g.name)!.labels.push(lbl), (map.get(g.name)!.amount += amt))
-        : map.set(g.name, { labels: [lbl], amount: amt })
-    }
-    return [...map.entries()].map(([name, { labels, amount }]) => {
-      const u = [...new Set(labels)]
-      const label = u.length === 1 && labels.length > 1 ? `${u[0]} × ${labels.length}` : labels.join(' · ')
-      return { name, label, amount }
-    })
-  })()
+  const tcMap = new Map<string, number>()
+  girls.forEach((g) => tcMap.set(g.name, (tcMap.get(g.name) || 0) + girlAmount(g)))
+  const tcRows = [...tcMap.entries()]
 
   return (
     <div>
       <div className="page-head no-print">
-        <button
-          className="btn btn-secondary"
-          onClick={() => navigate(`/room/${space.id}`)}
-        >
+        <button className="btn btn-secondary" onClick={() => navigate(`/room/${space.id}`)}>
           ← 돌아가기
         </button>
         <div className="spacer" />
@@ -59,9 +30,7 @@ export default function Bill() {
 
       <div className="receipt">
         <h2 className="receipt__title">계 산 서</h2>
-        {settings.venueName && (
-          <p className="receipt__venue">{settings.venueName}</p>
-        )}
+        {settings.venueName && <p className="receipt__venue">{settings.venueName}</p>}
         <div className="receipt__meta">
           <div>
             <span className="lbl">일자</span> {formatDate(todayStr())}
@@ -117,34 +86,28 @@ export default function Bill() {
           <thead>
             <tr>
               <th>이름</th>
-              <th>타임</th>
               <th>금액</th>
             </tr>
           </thead>
           <tbody>
-            {!hasTc ? (
+            {tcRows.length === 0 ? (
               <tr>
-                <td colSpan={3} className="t-empty">
+                <td colSpan={2} className="t-empty">
                   없음
                 </td>
               </tr>
             ) : (
-              <>
-                {tcRows.map((r) => (
-                  <tr key={r.name}>
-                    <td className="t-name">{r.name}</td>
-                    <td className="t-num">{r.label}</td>
-                    <td className="t-num">{won(r.amount)}</td>
-                  </tr>
-                ))}
-              </>
+              tcRows.map(([name, amt]) => (
+                <tr key={name}>
+                  <td className="t-name">{name}</td>
+                  <td className="t-num">{won(amt)}</td>
+                </tr>
+              ))
             )}
           </tbody>
           <tfoot>
             <tr>
-              <td colSpan={2} className="t-lbl">
-                TC 소계
-              </td>
+              <td className="t-lbl">TC 소계</td>
               <td className="t-num">{won(tcTotal(space))}</td>
             </tr>
           </tfoot>

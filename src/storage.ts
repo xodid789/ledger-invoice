@@ -1,5 +1,5 @@
 import { supabase } from './lib/supabase'
-import type { ClosureRecord, ClosureRoom, DrinkLog, Hostess, MenuItem, OrderItem, Settings, Space, TcRecord } from './types'
+import type { ClosureRecord, ClosureRoom, DrinkLog, Girl, Hostess, Member, MenuItem, OrderItem, Settings, Space, TcRecord } from './types'
 
 // 2단계: Supabase(Postgres + Realtime)로 데이터를 공유한다.
 // 화면 코드(store.tsx)는 storage의 fetch/update/subscribe만 사용한다.
@@ -24,6 +24,9 @@ export const defaultSettings: Settings = {
   hourlyRate: 120000,
   roomCharge: 70000,
   hallBarCharge: 50000,
+  members: [],
+  tcBlockMinutes: 30,
+  tcBlockAmount: 60000,
   venueOpenedAt: null,
 }
 
@@ -37,6 +40,7 @@ interface SpaceRow {
   orders: OrderItem[] | null
   tc_log: TcRecord[] | null
   drink_log: DrinkLog[] | null
+  girls: Girl[] | null
   opened_at: number | null
 }
 const fromSpaceRow = (r: SpaceRow): Space => ({
@@ -47,6 +51,7 @@ const fromSpaceRow = (r: SpaceRow): Space => ({
   orders: r.orders ?? [],
   tcLog: r.tc_log ?? [],
   drinkLog: r.drink_log ?? [],
+  girls: r.girls ?? [],
   openedAt: r.opened_at,
 })
 const toSpaceRow = (p: Partial<Space>): Record<string, unknown> => {
@@ -57,6 +62,7 @@ const toSpaceRow = (p: Partial<Space>): Record<string, unknown> => {
   if (p.orders !== undefined) row.orders = p.orders
   if (p.tcLog !== undefined) row.tc_log = p.tcLog
   if (p.drinkLog !== undefined) row.drink_log = p.drinkLog
+  if (p.girls !== undefined) row.girls = p.girls
   if (p.openedAt !== undefined) row.opened_at = p.openedAt
   return row
 }
@@ -93,6 +99,9 @@ interface SettingsRow {
   hourly_rate: number
   room_charge: number
   hall_bar_charge: number
+  members: Member[] | null
+  tc_block_minutes: number | null
+  tc_block_amount: number | null
   venue_opened_at: number | null
 }
 const fromSettingsRow = (r: SettingsRow): Settings => ({
@@ -100,6 +109,9 @@ const fromSettingsRow = (r: SettingsRow): Settings => ({
   hourlyRate: r.hourly_rate,
   roomCharge: r.room_charge,
   hallBarCharge: r.hall_bar_charge,
+  members: r.members ?? [],
+  tcBlockMinutes: r.tc_block_minutes ?? 30,
+  tcBlockAmount: r.tc_block_amount ?? 60000,
   venueOpenedAt: r.venue_opened_at ?? null,
 })
 const toSettingsRow = (s: Settings): Record<string, unknown> => ({
@@ -107,6 +119,9 @@ const toSettingsRow = (s: Settings): Record<string, unknown> => ({
   hourly_rate: s.hourlyRate,
   room_charge: s.roomCharge,
   hall_bar_charge: s.hallBarCharge,
+  members: s.members,
+  tc_block_minutes: s.tcBlockMinutes,
+  tc_block_amount: s.tcBlockAmount,
   venue_opened_at: s.venueOpenedAt,
 })
 

@@ -931,3 +931,209 @@ select {
     margin: 16mm;
   }
 }
+
+/* ===== 아가씨/멤버 (신규) ===== */
+.dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+}
+.girl-add {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 4px 0 10px;
+}
+.girl-add input,
+.girl-add select {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 11px 12px;
+  font-size: 15px;
+  background: var(--surface);
+  color: var(--text);
+}
+.girl-add input[type='text'] {
+  flex: 1;
+  min-width: 120px;
+}
+.girl-add select {
+  min-width: 90px;
+}
+.girl-add input[type='time'] {
+  min-width: 110px;
+}
+.girl-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.girl-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+}
+.girl-row--ended {
+  opacity: 0.65;
+}
+.girl-name {
+  font-weight: 800;
+  font-size: 15px;
+}
+.girl-time {
+  color: var(--muted);
+  font-size: 12px;
+}
+.girl-amt {
+  margin-left: auto;
+  font-weight: 800;
+  font-size: 15px;
+  color: var(--primary);
+}
+.girl-btns {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  width: 100%;
+}
+.girl-btns button {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #4a4f5c;
+}
+.girl-btns .girl-end {
+  color: var(--danger);
+  border-color: #f3d2d3;
+}
+.girl-btns .icon-btn {
+  margin-left: auto;
+}
+.summary-card {
+  background: var(--primary);
+  color: #fff;
+  border-radius: 16px;
+  padding: 18px 20px;
+  margin: 8px 0 6px;
+}
+.summary-card__label {
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0.9;
+}
+.summary-card__big {
+  font-size: 30px;
+  font-weight: 800;
+  margin-top: 2px;
+}
+.member-block {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin-bottom: 10px;
+}
+.member-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+}
+.member-name {
+  font-size: 15px;
+}
+.member-total {
+  margin-left: auto;
+  color: var(--primary);
+  font-weight: 800;
+}
+.member-girls {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.member-girl {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  padding: 5px 0;
+  border-top: 1px dashed var(--border);
+}
+.member-girl__amt {
+  margin-left: auto;
+  font-weight: 700;
+}
+.name-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.name-row {
+  display: flex;
+  justify-content: space-between;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-weight: 700;
+}
+.name-row__amt {
+  color: var(--primary);
+  font-weight: 800;
+}
+.member-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.member-edit__row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.member-edit__name {
+  font-weight: 700;
+  flex: 1;
+}
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 4px;
+}
+.swatch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 999px;
+  padding: 7px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #4a4f5c;
+}
+.swatch--on {
+  border-color: var(--primary);
+  color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}

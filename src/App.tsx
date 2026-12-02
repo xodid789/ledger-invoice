@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Route, Routes } from 'react-router-dom'
-import AlarmManager from './AlarmManager'
 import Board from './pages/Board'
 import Room from './pages/Room'
 import Bill from './pages/Bill'
@@ -30,7 +29,6 @@ export default function App() {
   const { signOut } = useAuth()
   return (
     <>
-      <AlarmManager />
       <header className="app-header no-print">
         <div className="app-header__inner">
           <NavLink to="/" className="brand">

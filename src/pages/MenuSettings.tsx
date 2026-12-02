@@ -3,21 +3,44 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store'
 import { won } from '../lib/format'
 
+const PALETTE: { name: string; value: string }[] = [
+  { name: '무색', value: '' },
+  { name: '분홍', value: '#f06595' },
+  { name: '하늘', value: '#4dabf7' },
+  { name: '연두', value: '#51cf66' },
+  { name: '노랑', value: '#fab005' },
+  { name: '보라', value: '#9775fa' },
+  { name: '주황', value: '#ff922b' },
+  { name: '빨강', value: '#fa5252' },
+  { name: '청록', value: '#20c997' },
+]
+
 export default function MenuSettings() {
   const navigate = useNavigate()
-  const { menu, settings, updateMenu, addMenu, removeMenu, saveSettings } =
+  const { menu, settings, updateMenu, addMenu, removeMenu, saveSettings, addMember, removeMember } =
     useStore()
   const [newName, setNewName] = useState('')
   const [newAbbr, setNewAbbr] = useState('')
   const [newPrice, setNewPrice] = useState('')
+  const [mName, setMName] = useState('')
+  const [mColor, setMColor] = useState('')
 
-  function add() {
+  const members = settings.members ?? []
+
+  function addMenuItem() {
     const p = Number(newPrice)
     if (newName.trim() && p > 0) {
       addMenu(newName.trim(), newAbbr.trim() || newName.trim().slice(0, 3), p)
       setNewName('')
       setNewAbbr('')
       setNewPrice('')
+    }
+  }
+  function addMemberItem() {
+    if (mName.trim()) {
+      addMember(mName.trim(), mColor)
+      setMName('')
+      setMColor('')
     }
   }
 
@@ -37,39 +60,98 @@ export default function MenuSettings() {
         />
       </label>
 
-      <h2 className="section-title">아가씨 시간당 요금 (TC)</h2>
+      <h2 className="section-title">멤버 (아가씨 관리 직원 · 색)</h2>
+      <div className="member-edit">
+        {members.length === 0 ? (
+          <p className="muted">등록된 멤버가 없어요. 아래에서 추가하세요.</p>
+        ) : (
+          members.map((m) => (
+            <div className="member-edit__row" key={m.id}>
+              <span
+                className="dot"
+                style={{
+                  background: m.color || 'transparent',
+                  border: m.color ? 'none' : '1.5px solid var(--border)',
+                }}
+              />
+              <span className="member-edit__name">{m.name}</span>
+              <button className="icon-btn" onClick={() => removeMember(m.id)} aria-label="삭제">
+                🗑
+              </button>
+            </div>
+          ))
+        )}
+      </div>
+      <div className="add-row">
+        <input
+          type="text"
+          value={mName}
+          placeholder="멤버 이름 (예: 회사, 청락)"
+          onChange={(e) => setMName(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') addMemberItem()
+          }}
+        />
+        <button className="btn btn-primary" onClick={addMemberItem}>
+          + 추가
+        </button>
+      </div>
+      <div className="swatches">
+        {PALETTE.map((c) => (
+          <button
+            key={c.value || 'none'}
+            className={`swatch ${mColor === c.value ? 'swatch--on' : ''}`}
+            onClick={() => setMColor(c.value)}
+            type="button"
+          >
+            <span
+              className="dot"
+              style={{
+                background: c.value || 'transparent',
+                border: c.value ? 'none' : '1.5px solid var(--border)',
+              }}
+            />
+            {c.name}
+          </button>
+        ))}
+      </div>
+
+      <h2 className="section-title">TC 단가 (아가씨 타임)</h2>
       <div className="field--row-2">
         <input
           type="number"
           inputMode="numeric"
-          value={settings.hourlyRate}
-          onChange={(e) =>
-            saveSettings({ ...settings, hourlyRate: Number(e.target.value) })
-          }
+          value={settings.tcBlockMinutes}
+          onChange={(e) => saveSettings({ ...settings, tcBlockMinutes: Number(e.target.value) || 0 })}
         />
-        <span className="won-label">원 / 시간 (1타임)</span>
+        <span className="won-label">분마다</span>
+      </div>
+      <div className="field--row-2">
+        <input
+          type="number"
+          inputMode="numeric"
+          value={settings.tcBlockAmount}
+          onChange={(e) => saveSettings({ ...settings, tcBlockAmount: Number(e.target.value) || 0 })}
+        />
+        <span className="won-label">원씩 증가 (시작 시 1블록 부과)</span>
       </div>
 
-      <h2 className="section-title">RT (사용 시 자동 부과)</h2>
+      <h2 className="section-title">RT (룸티 · 사용 시 자동 부과)</h2>
       <div className="field--row-2">
         <input
           type="number"
           inputMode="numeric"
           value={settings.roomCharge}
-          onChange={(e) =>
-            saveSettings({ ...settings, roomCharge: Number(e.target.value) })
-          }
+          onChange={(e) => saveSettings({ ...settings, roomCharge: Number(e.target.value) })}
         />
-        <span className="won-label">원 — 방 (4·5층)</span>
+        <span className="won-label">원 — 방</span>
       </div>
       <div className="field--row-2">
         <input
           type="number"
           inputMode="numeric"
           value={settings.hallBarCharge}
-          onChange={(e) =>
-            saveSettings({ ...settings, hallBarCharge: Number(e.target.value) })
-          }
+          onChange={(e) => saveSettings({ ...settings, hallBarCharge: Number(e.target.value) })}
         />
         <span className="won-label">원 — 홀·바</span>
       </div>
@@ -97,17 +179,12 @@ export default function MenuSettings() {
               onChange={(e) => updateMenu(m.id, { price: Number(e.target.value) })}
             />
             <span className="won-label">원</span>
-            <button
-              className="icon-btn"
-              onClick={() => removeMenu(m.id)}
-              aria-label="삭제"
-            >
+            <button className="icon-btn" onClick={() => removeMenu(m.id)} aria-label="삭제">
               🗑
             </button>
           </div>
         ))}
       </div>
-
       <div className="add-row">
         <input
           type="text"
@@ -129,14 +206,12 @@ export default function MenuSettings() {
           placeholder="가격"
           onChange={(e) => setNewPrice(e.target.value)}
         />
-        <button className="btn btn-primary" onClick={add}>
+        <button className="btn btn-primary" onClick={addMenuItem}>
           + 추가
         </button>
       </div>
-
       <p className="muted price-preview">
-        현재 메뉴:{' '}
-        {menu.map((m) => `${m.abbr}(${m.name}) ${won(m.price)}원`).join(' · ')}
+        현재 메뉴: {menu.map((m) => `${m.abbr}(${m.name}) ${won(m.price)}원`).join(' · ')}
       </p>
 
       <div className="form-actions">
