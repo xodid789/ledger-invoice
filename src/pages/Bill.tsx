@@ -5,8 +5,7 @@ import { formatDate, todayStr, won } from '../lib/format'
 export default function Bill() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const { spaces, settings, girlsIn, girlAmount, drinkTotal, tcTotal, roomFee, spaceTotal } =
-    useStore()
+  const { spaces, settings, girlsIn, girlAmount, tcTotal, roomFee, spaceTotal } = useStore()
   const space = spaces.find((s) => s.id === id)
   if (!space) return <p className="muted">공간을 찾을 수 없습니다.</p>
 
