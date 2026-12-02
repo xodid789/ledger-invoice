@@ -71,13 +71,25 @@ export default function Bill() {
                   </div>
                 )
               })}
-              {(space.expenses ?? []).map((ex) => (
-                <div className="lux-line" key={ex.id}>
-                  <span className="lux-item">{ex.name}</span>
-                  <span className="lux-lead" />
-                  <span className="lux-amt">{won(ex.amount)}</span>
-                </div>
-              ))}
+              {(space.expenses ?? []).map((ex) => {
+                const kind = ex.kind || 'normal'
+                if (kind === 'direct') return null // 직결은 손님 계산서 제외
+                const isSvc = kind === 'service'
+                return (
+                  <div className={`lux-line${isSvc ? ' lux-sv' : ''}`} key={ex.id}>
+                    <span className="lux-item">
+                      {ex.name}
+                      {isSvc && (
+                        <span className="lux-qty">
+                          <em>({(space.customer || '').includes('시영') ? '시영 ' : ''}S.V)</em>
+                        </span>
+                      )}
+                    </span>
+                    <span className="lux-lead" />
+                    <span className="lux-amt">{won(ex.amount)}</span>
+                  </div>
+                )
+              })}
               {rt > 0 && (
                 <div className="lux-line">
                   <span className="lux-item">RT</span>

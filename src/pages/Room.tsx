@@ -61,6 +61,8 @@ export default function Room() {
   const [cPrice, setCPrice] = useState('')
   const [eName, setEName] = useState('')
   const [eMan, setEMan] = useState('')
+  const [eDirect, setEDirect] = useState(false)
+  const [eService, setEService] = useState(false)
 
   const space = spaces.find((s) => s.id === id)
   if (!space) return <p className="muted">공간을 찾을 수 없습니다.</p>
@@ -95,9 +97,12 @@ export default function Room() {
     const name = eName.trim()
     const man = Number(eMan)
     if (!name || !(man > 0)) return
-    addExpense(space!.id, name, man * 10000)
+    const kind = eService ? 'service' : eDirect ? 'direct' : 'normal'
+    addExpense(space!.id, name, man * 10000, kind)
     setEName('')
     setEMan('')
+    setEDirect(false)
+    setEService(false)
   }
 
   function editStart(g: Girl) {
@@ -296,21 +301,54 @@ export default function Room() {
           inputMode="numeric"
           placeholder="만원"
           value={eMan}
-          style={{ maxWidth: 90 }}
+          style={{ maxWidth: 80 }}
           onChange={(e) => setEMan(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === 'Enter') handleAddExpense()
           }}
         />
+        <label className="exp-chk">
+          <input
+            type="checkbox"
+            checked={eDirect}
+            onChange={(e) => {
+              setEDirect(e.target.checked)
+              if (e.target.checked) setEService(false)
+            }}
+          />
+          직결
+        </label>
+        <label className="exp-chk">
+          <input
+            type="checkbox"
+            checked={eService}
+            onChange={(e) => {
+              setEService(e.target.checked)
+              if (e.target.checked) setEDirect(false)
+            }}
+          />
+          서비스
+        </label>
         <button className="btn btn-primary" onClick={handleAddExpense}>
           + 추가
         </button>
       </div>
+      <p className="muted" style={{ fontSize: 12 }}>
+        직결·서비스는 손님 합계에서 빠져요 (서비스는 계산서에 S.V로 표시).
+      </p>
       {space.expenses && space.expenses.length > 0 && (
         <div className="orders">
           {space.expenses.map((ex) => (
             <div className="order" key={ex.id}>
-              <span className="order__name">{ex.name}</span>
+              <span className="order__name">
+                {ex.name}
+                {ex.kind === 'direct' && (
+                  <span className="svc-tag" style={{ color: '#4a4f5c', background: '#eef0f3' }}>
+                    직결
+                  </span>
+                )}
+                {ex.kind === 'service' && <span className="svc-tag">서비스</span>}
+              </span>
               <span className="order__amt">{won(ex.amount)}원</span>
               <button
                 className="icon-btn"

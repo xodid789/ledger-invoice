@@ -1315,6 +1315,24 @@ select {
   color: #6b5f4c;
   white-space: nowrap;
 }
+.lux-sv .lux-item,
+.lux-sv .lux-amt,
+.lux-sv .lux-qty em {
+  color: #a9823c;
+}
+.exp-chk {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #4a4f5c;
+  white-space: nowrap;
+}
+.exp-chk input {
+  width: 17px;
+  height: 17px;
+}
 .lux-qty em {
   font-style: normal;
   color: #a9823c;

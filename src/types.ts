@@ -24,10 +24,12 @@ export interface DrinkLog {
 }
 
 // 지출: 배달·심부름 등 주류와 TC 사이에 추가하는 금액 (1만원 단위)
+// kind: normal=합계 포함, service=공짜(합계 제외·S.V 표시), direct=직결(손님 계산서 제외)
 export interface Expense {
   id: string
   name: string
   amount: number
+  kind?: 'normal' | 'direct' | 'service'
 }
 
 // 멤버: 아가씨를 관리하는 직원. 각자 지정 색이 있다. color '' = 무색(기본)

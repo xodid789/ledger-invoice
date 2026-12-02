@@ -53,7 +53,12 @@ interface Store {
   addGirl: (spaceId: string, g: { name: string; memberId: string | null; startAt: number }) => void
   updateGirl: (spaceId: string, girlId: string, patch: Partial<Girl>) => void
   removeGirl: (spaceId: string, girlId: string) => void
-  addExpense: (spaceId: string, name: string, amount: number) => void
+  addExpense: (
+    spaceId: string,
+    name: string,
+    amount: number,
+    kind?: 'normal' | 'direct' | 'service',
+  ) => void
   removeExpense: (spaceId: string, expenseId: string) => void
   // 멤버 / 메뉴 / 설정
   addMember: (name: string, color: string) => void
@@ -167,8 +172,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const freeAllowed = (space: Space) => Math.floor(bottleCount(space) / 4)
   const drinkTotal = (space: Space) =>
     space.orders.reduce((s, o) => s + o.price * (o.qty - Math.min(o.service || 0, o.qty)), 0)
+  // 합계에는 '일반' 지출만 포함 (직결·서비스는 제외)
   const expenseTotal = (space: Space) =>
-    (space.expenses ?? []).reduce((s, e) => s + (Number(e.amount) || 0), 0)
+    (space.expenses ?? []).reduce(
+      (s, e) => s + ((e.kind || 'normal') === 'normal' ? Number(e.amount) || 0 : 0),
+      0,
+    )
   const tcTotal = (space: Space) => girlsIn(space).reduce((s, g) => s + girlAmount(g), 0)
   const isOccupied = (space: Space) =>
     space.customer.trim() !== '' ||
@@ -369,12 +378,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }
 
   // --- 지출 ---
-  const addExpense = (spaceId: string, name: string, amount: number) => {
+  const addExpense = (
+    spaceId: string,
+    name: string,
+    amount: number,
+    kind: 'normal' | 'direct' | 'service' = 'normal',
+  ) => {
     const s = spaces.find((x) => x.id === spaceId)
     if (!s) return
     const nm = name.trim()
     if (!nm || !(amount > 0)) return
-    const expense: Expense = { id: newId(), name: nm, amount: Math.round(amount) }
+    const expense: Expense = { id: newId(), name: nm, amount: Math.round(amount), kind }
     const expenses = [...(s.expenses ?? []), expense]
     const openedAt = s.openedAt ?? Date.now()
     setSpaces((prev) => prev.map((x) => (x.id === spaceId ? { ...x, expenses, openedAt } : x)))
