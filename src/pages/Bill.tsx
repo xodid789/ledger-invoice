@@ -61,7 +61,9 @@ export default function Bill() {
                     <span className="lux-lead" />
                     <span className="lux-qty">
                       ×{o.qty}
-                      {svc > 0 && <em> ({space.customer ? `${space.customer} ` : ''}S.V {svc}병)</em>}
+                      {svc > 0 && (
+                        <em> ({(space.customer || '').includes('시영') ? '시영 ' : ''}S.V {svc}병)</em>
+                      )}
                     </span>
                     <span className="lux-amt">{won(o.price * (o.qty - svc))}</span>
                   </div>
