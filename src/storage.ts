@@ -1,5 +1,5 @@
 import { supabase } from './lib/supabase'
-import type { ClosureRecord, ClosureRoom, DrinkLog, Girl, Hostess, Member, MenuItem, OrderItem, Settings, Space, TcRecord } from './types'
+import type { ClosureRecord, ClosureRoom, DrinkLog, Expense, Girl, Hostess, Member, MenuItem, OrderItem, Settings, Space, TcRecord } from './types'
 
 // 2단계: Supabase(Postgres + Realtime)로 데이터를 공유한다.
 // 화면 코드(store.tsx)는 storage의 fetch/update/subscribe만 사용한다.
@@ -42,6 +42,7 @@ interface SpaceRow {
   tc_log: TcRecord[] | null
   drink_log: DrinkLog[] | null
   girls: Girl[] | null
+  expenses: Expense[] | null
   headcount: number | null
   service_3plus1: boolean | null
   opened_at: number | null
@@ -55,6 +56,7 @@ const fromSpaceRow = (r: SpaceRow): Space => ({
   tcLog: r.tc_log ?? [],
   drinkLog: r.drink_log ?? [],
   girls: r.girls ?? [],
+  expenses: r.expenses ?? [],
   headcount: r.headcount ?? 0,
   service3plus1: r.service_3plus1 ?? false,
   openedAt: r.opened_at,
@@ -68,6 +70,7 @@ const toSpaceRow = (p: Partial<Space>): Record<string, unknown> => {
   if (p.tcLog !== undefined) row.tc_log = p.tcLog
   if (p.drinkLog !== undefined) row.drink_log = p.drinkLog
   if (p.girls !== undefined) row.girls = p.girls
+  if (p.expenses !== undefined) row.expenses = p.expenses
   if (p.headcount !== undefined) row.headcount = p.headcount
   if (p.service3plus1 !== undefined) row.service_3plus1 = p.service3plus1
   if (p.openedAt !== undefined) row.opened_at = p.openedAt

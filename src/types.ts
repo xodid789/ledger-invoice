@@ -23,6 +23,13 @@ export interface DrinkLog {
   time: number // 추가된 시각(ms)
 }
 
+// 지출: 배달·심부름 등 주류와 TC 사이에 추가하는 금액 (1만원 단위)
+export interface Expense {
+  id: string
+  name: string
+  amount: number
+}
+
 // 멤버: 아가씨를 관리하는 직원. 각자 지정 색이 있다. color '' = 무색(기본)
 export interface Member {
   id: string
@@ -49,6 +56,7 @@ export interface Space {
   tcLog: TcRecord[] // (레거시) 미사용
   drinkLog: DrinkLog[] // 술 추가 시각 로그 (추가된 순서대로)
   girls: Girl[] // 이 방의 아가씨들
+  expenses: Expense[] // 지출(배달·심부름 등)
   headcount: number // 손님 인원수 (RT 계산용)
   service3plus1: boolean // 3+1 서비스 적용 여부
   openedAt: number | null // 첫 주문/입장 시각, null이면 빈 곳

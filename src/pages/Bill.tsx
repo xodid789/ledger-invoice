@@ -71,6 +71,13 @@ export default function Bill() {
                   </div>
                 )
               })}
+              {(space.expenses ?? []).map((ex) => (
+                <div className="lux-line" key={ex.id}>
+                  <span className="lux-item">{ex.name}</span>
+                  <span className="lux-lead" />
+                  <span className="lux-amt">{won(ex.amount)}</span>
+                </div>
+              ))}
               {rt > 0 && (
                 <div className="lux-line">
                   <span className="lux-item">RT</span>

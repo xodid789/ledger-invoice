@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { ClosureRecord, Girl, Member, MenuItem, OrderItem, Settings, Space } from './types'
+import type { ClosureRecord, Expense, Girl, Member, MenuItem, OrderItem, Settings, Space } from './types'
 import { defaultSettings, newId, storage } from './storage'
 
 // 3+1: 싼 술부터 freeCount 병을 서비스(무료)로 표시
@@ -29,6 +29,7 @@ interface Store {
   serviceCount: (space: Space) => number // 서비스(무료) 병 수
   freeAllowed: (space: Space) => number // 3+1 기준 무료 가능 병 수
   drinkTotal: (space: Space) => number // 주대(술, 서비스 제외)
+  expenseTotal: (space: Space) => number // 지출 합
   girlAmount: (g: Girl) => number // 아가씨 1명 TC (수정금액 우선, 아니면 자동)
   girlElapsed: (g: Girl) => string // "1시간 20분"
   girlsIn: (space: Space) => Girl[]
@@ -52,6 +53,8 @@ interface Store {
   addGirl: (spaceId: string, g: { name: string; memberId: string | null; startAt: number }) => void
   updateGirl: (spaceId: string, girlId: string, patch: Partial<Girl>) => void
   removeGirl: (spaceId: string, girlId: string) => void
+  addExpense: (spaceId: string, name: string, amount: number) => void
+  removeExpense: (spaceId: string, expenseId: string) => void
   // 멤버 / 메뉴 / 설정
   addMember: (name: string, color: string) => void
   removeMember: (id: string) => void
@@ -164,9 +167,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const freeAllowed = (space: Space) => Math.floor(bottleCount(space) / 4)
   const drinkTotal = (space: Space) =>
     space.orders.reduce((s, o) => s + o.price * (o.qty - Math.min(o.service || 0, o.qty)), 0)
+  const expenseTotal = (space: Space) =>
+    (space.expenses ?? []).reduce((s, e) => s + (Number(e.amount) || 0), 0)
   const tcTotal = (space: Space) => girlsIn(space).reduce((s, g) => s + girlAmount(g), 0)
   const isOccupied = (space: Space) =>
-    space.customer.trim() !== '' || space.orders.length > 0 || girlsIn(space).length > 0
+    space.customer.trim() !== '' ||
+    space.orders.length > 0 ||
+    girlsIn(space).length > 0 ||
+    (space.expenses ?? []).length > 0
   const roomFee = (space: Space) => {
     if (!isOccupied(space)) return 0
     const from = settings.rtHighFrom || 5
@@ -174,7 +182,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       ? settings.rtHighCharge || 100000
       : settings.roomCharge
   }
-  const spaceTotal = (space: Space) => drinkTotal(space) + tcTotal(space) + roomFee(space)
+  const spaceTotal = (space: Space) =>
+    drinkTotal(space) + expenseTotal(space) + tcTotal(space) + roomFee(space)
 
   const memberName = (memberId: string | null) =>
     members.find((m) => m.id === memberId)?.name ?? '무소속'
@@ -302,13 +311,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setSpaces((prev) =>
       prev.map((s) =>
         s.id === spaceId
-          ? { ...s, customer: '', orders: [], tcLog: [], drinkLog: [], girls: [], headcount: 0, service3plus1: false, openedAt: null }
+          ? { ...s, customer: '', orders: [], tcLog: [], drinkLog: [], girls: [], expenses: [], headcount: 0, service3plus1: false, openedAt: null }
           : s,
       ),
     )
     void storage.updateSpace(spaceId, { customer: '', orders: [], tcLog: [], openedAt: null })
     void storage.updateSpace(spaceId, { drinkLog: [] })
     void storage.updateSpace(spaceId, { girls: [] })
+    void storage.updateSpace(spaceId, { expenses: [] })
     void storage.updateSpace(spaceId, { headcount: 0 })
     void storage.updateSpace(spaceId, { service3plus1: false })
   }
@@ -356,6 +366,27 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!s) return
     const girls = (s.girls ?? []).filter((g) => g.id !== girlId)
     writeGirls(spaceId, girls)
+  }
+
+  // --- 지출 ---
+  const addExpense = (spaceId: string, name: string, amount: number) => {
+    const s = spaces.find((x) => x.id === spaceId)
+    if (!s) return
+    const nm = name.trim()
+    if (!nm || !(amount > 0)) return
+    const expense: Expense = { id: newId(), name: nm, amount: Math.round(amount) }
+    const expenses = [...(s.expenses ?? []), expense]
+    const openedAt = s.openedAt ?? Date.now()
+    setSpaces((prev) => prev.map((x) => (x.id === spaceId ? { ...x, expenses, openedAt } : x)))
+    void storage.updateSpace(spaceId, { expenses })
+    void storage.updateSpace(spaceId, { openedAt })
+  }
+  const removeExpense = (spaceId: string, expenseId: string) => {
+    const s = spaces.find((x) => x.id === spaceId)
+    if (!s) return
+    const expenses = (s.expenses ?? []).filter((e) => e.id !== expenseId)
+    setSpaces((prev) => prev.map((x) => (x.id === spaceId ? { ...x, expenses } : x)))
+    void storage.updateSpace(spaceId, { expenses })
   }
 
   // --- 멤버 (별도 테이블) ---
@@ -421,6 +452,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         tcLog: [],
         drinkLog: [],
         girls: [],
+        expenses: [],
         headcount: 0,
         service3plus1: false,
         openedAt: null,
@@ -430,6 +462,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       void storage.updateSpace(s.id, { customer: '', orders: [], tcLog: [], openedAt: null })
       void storage.updateSpace(s.id, { drinkLog: [] })
       void storage.updateSpace(s.id, { girls: [] })
+      void storage.updateSpace(s.id, { expenses: [] })
       void storage.updateSpace(s.id, { headcount: 0 })
       void storage.updateSpace(s.id, { service3plus1: false })
     })
@@ -449,6 +482,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     serviceCount,
     freeAllowed,
     drinkTotal,
+    expenseTotal,
     girlAmount,
     girlElapsed,
     girlsIn,
@@ -470,6 +504,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     addGirl,
     updateGirl,
     removeGirl,
+    addExpense,
+    removeExpense,
     addMember,
     removeMember,
     updateMenu,

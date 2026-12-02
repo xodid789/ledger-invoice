@@ -29,6 +29,7 @@ export default function Room() {
     serviceCount,
     freeAllowed,
     drinkTotal,
+    expenseTotal,
     tcTotal,
     roomFee,
     spaceTotal,
@@ -48,6 +49,8 @@ export default function Room() {
     addGirl,
     updateGirl,
     removeGirl,
+    addExpense,
+    removeExpense,
   } = useStore()
 
   const defaultMemberId = members.find((m) => m.name === '회사')?.id ?? members[0]?.id ?? ''
@@ -56,6 +59,8 @@ export default function Room() {
   const [gStart, setGStart] = useState(hm(Date.now()))
   const [cName, setCName] = useState('')
   const [cPrice, setCPrice] = useState('')
+  const [eName, setEName] = useState('')
+  const [eMan, setEMan] = useState('')
 
   const space = spaces.find((s) => s.id === id)
   if (!space) return <p className="muted">공간을 찾을 수 없습니다.</p>
@@ -84,6 +89,15 @@ export default function Room() {
     addCustomOrder(space!.id, name, price)
     setCName('')
     setCPrice('')
+  }
+
+  function handleAddExpense() {
+    const name = eName.trim()
+    const man = Number(eMan)
+    if (!name || !(man > 0)) return
+    addExpense(space!.id, name, man * 10000)
+    setEName('')
+    setEMan('')
   }
 
   function editStart(g: Girl) {
@@ -269,6 +283,47 @@ export default function Room() {
         </>
       )}
 
+      <h2 className="section-title">지출 (배달·심부름 등)</h2>
+      <div className="girl-add">
+        <input
+          type="text"
+          placeholder="항목 (예: 배달)"
+          value={eName}
+          onChange={(e) => setEName(e.target.value)}
+        />
+        <input
+          type="number"
+          inputMode="numeric"
+          placeholder="만원"
+          value={eMan}
+          style={{ maxWidth: 90 }}
+          onChange={(e) => setEMan(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') handleAddExpense()
+          }}
+        />
+        <button className="btn btn-primary" onClick={handleAddExpense}>
+          + 추가
+        </button>
+      </div>
+      {space.expenses && space.expenses.length > 0 && (
+        <div className="orders">
+          {space.expenses.map((ex) => (
+            <div className="order" key={ex.id}>
+              <span className="order__name">{ex.name}</span>
+              <span className="order__amt">{won(ex.amount)}원</span>
+              <button
+                className="icon-btn"
+                onClick={() => removeExpense(space.id, ex.id)}
+                aria-label="삭제"
+              >
+                ✕
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
       <h2 className="section-title">아가씨 ({girls.length}) · TC {won(tcTotal(space))}원</h2>
 
       <div className="girl-add">
@@ -360,6 +415,12 @@ export default function Room() {
             </span>
             <b>{won(drinkTotal(space))}원</b>
           </div>
+          {expenseTotal(space) > 0 && (
+            <div>
+              <span className="muted">지출</span>
+              <b>{won(expenseTotal(space))}원</b>
+            </div>
+          )}
           <div>
             <span className="muted">TC (아가씨)</span>
             <b>{won(tcTotal(space))}원</b>
