@@ -1310,7 +1310,8 @@ select {
   white-space: nowrap;
 }
 .lux-qty {
-  margin-left: 10px;
+  flex: 0 0 auto;
+  margin-right: 12px;
   font-size: 13px;
   color: #6b5f4c;
   white-space: nowrap;
