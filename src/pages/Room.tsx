@@ -100,11 +100,52 @@ export default function Room() {
           <h2 className="section-title">
             주류 추가 시간 ({space.drinkLog.length}병)
           </h2>
-          <div className="drink-log">
+          <div
+            className="drink-log"
+            style={{ display: 'flex', flexDirection: 'column', gap: 6, margin: '4px 0 8px' }}
+          >
             {space.drinkLog.map((e, i) => (
-              <div className="drink-log__row" key={e.id}>
-                <span className="drink-log__no">{i + 1}</span>
-                <span className="drink-log__time">
+              <div
+                className="drink-log__row"
+                key={e.id}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 12,
+                  background: 'var(--surface)',
+                  border: '1px solid var(--border)',
+                  borderRadius: 'var(--radius)',
+                  padding: '10px 14px',
+                }}
+              >
+                <span
+                  className="drink-log__no"
+                  style={{
+                    flex: '0 0 auto',
+                    minWidth: 24,
+                    height: 24,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: 12,
+                    fontWeight: 700,
+                    color: 'var(--muted)',
+                    background: 'var(--bg)',
+                    borderRadius: 999,
+                  }}
+                >
+                  {i + 1}
+                </span>
+                <span
+                  className="drink-log__time"
+                  style={{
+                    flex: '0 0 auto',
+                    fontVariantNumeric: 'tabular-nums',
+                    fontWeight: 700,
+                    color: 'var(--primary)',
+                    fontSize: 15,
+                  }}
+                >
                   {new Date(e.time).toLocaleTimeString('ko-KR', {
                     hour: '2-digit',
                     minute: '2-digit',
@@ -112,7 +153,12 @@ export default function Room() {
                     hour12: false,
                   })}
                 </span>
-                <span className="drink-log__name">{e.name}</span>
+                <span
+                  className="drink-log__name"
+                  style={{ flex: '1 1 auto', fontWeight: 600 }}
+                >
+                  {e.name}
+                </span>
               </div>
             ))}
           </div>
