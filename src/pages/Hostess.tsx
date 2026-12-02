@@ -1,4 +1,5 @@
 import { useStore } from '../store'
+import { won } from '../lib/format'
 
 export default function Hostess() {
   const { spaces, settings, girlsIn, girlAmount } = useStore()
@@ -9,6 +10,7 @@ export default function Hostess() {
   // 멤버 미지정/모르는 멤버 → 회사(없으면 첫 멤버)로 귀속
   const defaultId = members.find((m) => m.name === '회사')?.id ?? members[0]?.id ?? null
   const effId = (mid: string | null) => (mid && members.some((m) => m.id === mid) ? mid : defaultId)
+  const colorOf = (mid: string | null) => members.find((m) => m.id === mid)?.color ?? ''
 
   // 1개 = 블록금액 × 2 (예: 6만 × 2 = 12만). 6만 = 0.5개.
   const perTC = 2 * (settings.tcBlockAmount || 60000)
@@ -28,23 +30,19 @@ export default function Hostess() {
   )
   const grand = allGirls.reduce((s, g) => s + g.amount, 0)
 
-  // 멤버별 → 같은 이름끼리 합침
-  type Row = { name: string; amount: number; rooms: Set<string> }
-  const groupByName = (list: typeof allGirls) => {
-    const map = new Map<string, Row>()
-    for (const g of list) {
-      const r = map.get(g.name)
-      if (r) {
-        r.amount += g.amount
-        r.rooms.add(g.room)
-      } else {
-        map.set(g.name, { name: g.name, amount: g.amount, rooms: new Set([g.room]) })
-      }
+  // 아가씨별: 이름+멤버(색) 기준 — 동명이라도 색이 다르면 분리, 같은 색이면 합산
+  const byPerson = new Map<string, { name: string; eff: string | null; amount: number; rooms: Set<string> }>()
+  for (const g of allGirls) {
+    const key = `${g.name}|${g.eff ?? ''}`
+    const r = byPerson.get(key)
+    if (r) {
+      r.amount += g.amount
+      r.rooms.add(g.room)
+    } else {
+      byPerson.set(key, { name: g.name, eff: g.eff, amount: g.amount, rooms: new Set([g.room]) })
     }
-    return [...map.values()].sort((a, b) => b.amount - a.amount)
   }
-
-  const nameRows = groupByName(allGirls)
+  const personRows = [...byPerson.values()].sort((a, b) => b.amount - a.amount)
 
   return (
     <div>
@@ -55,15 +53,44 @@ export default function Hostess() {
 
       <div className="summary-card">
         <div className="summary-card__label">전체 TC 합계</div>
-        <div className="summary-card__big">{gae(grand)}</div>
+        <div className="summary-card__big">{won(grand)}원</div>
       </div>
+
+      <h2 className="section-title">아가씨별</h2>
+      {personRows.length === 0 ? (
+        <p className="muted">아직 아가씨가 없어요. 방에서 추가하세요.</p>
+      ) : (
+        <div className="name-list">
+          {personRows.map((r) => {
+            const color = colorOf(r.eff)
+            return (
+              <div className="name-row" key={`${r.name}|${r.eff ?? ''}`}>
+                <span className="name-row__name" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span
+                    className="dot"
+                    style={{
+                      background: color || 'transparent',
+                      border: color ? 'none' : '1.5px solid var(--border)',
+                    }}
+                  />
+                  {r.name}
+                  <span className="muted" style={{ fontWeight: 500, fontSize: 12 }}>
+                    {[...r.rooms].join(', ')}
+                  </span>
+                </span>
+                <span className="name-row__amt">{gae(r.amount)}</span>
+              </div>
+            )
+          })}
+        </div>
+      )}
 
       <h2 className="section-title">멤버별</h2>
       {members.length === 0 ? (
         <p className="muted">‘설정 › 멤버’에서 멤버를 먼저 등록하세요.</p>
       ) : (
         ordered.map((m) => {
-          const rows = groupByName(allGirls.filter((g) => g.eff === m.id))
+          const rows = personRows.filter((r) => r.eff === m.id)
           const total = rows.reduce((s, r) => s + r.amount, 0)
           return (
             <div className="member-block" key={m.id}>
@@ -93,20 +120,6 @@ export default function Hostess() {
             </div>
           )
         })
-      )}
-
-      {nameRows.length > 0 && (
-        <>
-          <h2 className="section-title">아가씨별 합계</h2>
-          <div className="name-list">
-            {nameRows.map((r) => (
-              <div className="name-row" key={r.name}>
-                <span className="name-row__name">{r.name}</span>
-                <span className="name-row__amt">{gae(r.amount)}</span>
-              </div>
-            ))}
-          </div>
-        </>
       )}
     </div>
   )
