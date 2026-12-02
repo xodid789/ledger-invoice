@@ -61,14 +61,20 @@ export default function Bill() {
                 </td>
               </tr>
             ) : (
-              space.orders.map((o) => (
-                <tr key={o.id}>
-                  <td className="t-name">{o.name}</td>
-                  <td className="t-num">{o.qty}</td>
-                  <td className="t-num">{won(o.price)}</td>
-                  <td className="t-num">{won(o.price * o.qty)}</td>
-                </tr>
-              ))
+              space.orders.map((o) => {
+                const svc = Math.min(o.service || 0, o.qty)
+                return (
+                  <tr key={o.id}>
+                    <td className="t-name">
+                      {o.name}
+                      {svc > 0 && ` (서비스 ${svc})`}
+                    </td>
+                    <td className="t-num">{o.qty}</td>
+                    <td className="t-num">{won(o.price)}</td>
+                    <td className="t-num">{won(o.price * (o.qty - svc))}</td>
+                  </tr>
+                )
+              })
             )}
           </tbody>
           <tfoot>

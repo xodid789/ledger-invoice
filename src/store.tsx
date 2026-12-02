@@ -1,7 +1,21 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { ClosureRecord, Girl, Member, MenuItem, Settings, Space } from './types'
+import type { ClosureRecord, Girl, Member, MenuItem, OrderItem, Settings, Space } from './types'
 import { defaultSettings, newId, storage } from './storage'
+
+// 3+1: 싼 술부터 freeCount 병을 서비스(무료)로 표시
+function autoFreeOrders(orders: OrderItem[], freeCount: number): OrderItem[] {
+  const bottles: { id: string; price: number }[] = []
+  orders.forEach((o) => {
+    for (let i = 0; i < o.qty; i++) bottles.push({ id: o.id, price: o.price })
+  })
+  bottles.sort((a, b) => a.price - b.price)
+  const take: Record<string, number> = {}
+  bottles.slice(0, Math.max(0, freeCount)).forEach((b) => {
+    take[b.id] = (take[b.id] || 0) + 1
+  })
+  return orders.map((o) => ({ ...o, service: take[o.id] || 0 }))
+}
 
 interface Store {
   now: number // 1초마다 갱신되는 현재 시각(진행 중 TC 계산용)
@@ -12,7 +26,9 @@ interface Store {
   loading: boolean
   // 파생 값
   bottleCount: (space: Space) => number
-  drinkTotal: (space: Space) => number // 주대(술)
+  serviceCount: (space: Space) => number // 서비스(무료) 병 수
+  freeAllowed: (space: Space) => number // 3+1 기준 무료 가능 병 수
+  drinkTotal: (space: Space) => number // 주대(술, 서비스 제외)
   girlAmount: (g: Girl) => number // 아가씨 1명 TC (수정금액 우선, 아니면 자동)
   girlElapsed: (g: Girl) => string // "1시간 20분"
   girlsIn: (space: Space) => Girl[]
@@ -26,7 +42,11 @@ interface Store {
   setCustomer: (spaceId: string, name: string) => void
   setHeadcount: (spaceId: string, n: number) => void
   addOrder: (spaceId: string, menu: MenuItem) => void
+  addCustomOrder: (spaceId: string, name: string, price: number) => void
   changeQty: (spaceId: string, orderId: string, delta: number) => void
+  toggleService: (spaceId: string, on: boolean) => void
+  applyAutoService: (spaceId: string) => void
+  setItemService: (spaceId: string, orderId: string, n: number) => void
   clearSpace: (spaceId: string) => void
   // 아가씨 동작
   addGirl: (spaceId: string, g: { name: string; memberId: string | null; startAt: number }) => void
@@ -139,7 +159,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const girlsIn = (space: Space) => space.girls ?? []
   const bottleCount = (space: Space) => space.orders.reduce((s, o) => s + o.qty, 0)
-  const drinkTotal = (space: Space) => space.orders.reduce((s, o) => s + o.price * o.qty, 0)
+  const serviceCount = (space: Space) =>
+    space.orders.reduce((s, o) => s + Math.min(o.service || 0, o.qty), 0)
+  const freeAllowed = (space: Space) => Math.floor(bottleCount(space) / 4)
+  const drinkTotal = (space: Space) =>
+    space.orders.reduce((s, o) => s + o.price * (o.qty - Math.min(o.service || 0, o.qty)), 0)
   const tcTotal = (space: Space) => girlsIn(space).reduce((s, g) => s + girlAmount(g), 0)
   const isOccupied = (space: Space) =>
     space.customer.trim() !== '' || space.orders.length > 0 || girlsIn(space).length > 0
@@ -194,6 +218,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const orders = s.orders
       .map((o) => (o.id === orderId ? { ...o, qty: o.qty + delta } : o))
       .filter((o) => o.qty > 0)
+      .map((o) => ({ ...o, service: Math.min(o.service || 0, o.qty) }))
     let drinkLog = s.drinkLog ?? []
     if (target) {
       if (delta > 0) {
@@ -220,11 +245,64 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     void storage.updateSpace(spaceId, { drinkLog })
   }
 
+  // 메뉴에 없는 술을 이름·가격 직접 입력해 추가 (사람마다 가격 다른 경우)
+  const addCustomOrder = (spaceId: string, name: string, price: number) => {
+    const s = spaces.find((x) => x.id === spaceId)
+    if (!s) return
+    const nm = name.trim()
+    if (!nm) return
+    const order: OrderItem = {
+      id: newId(),
+      menuId: '',
+      name: nm,
+      price: Math.max(0, Math.round(price) || 0),
+      qty: 1,
+      service: 0,
+    }
+    const orders = [...s.orders, order]
+    const openedAt = s.openedAt ?? Date.now()
+    const drinkLog = [...(s.drinkLog ?? []), { id: newId(), menuId: '', name: nm, time: Date.now() }]
+    setSpaces((prev) => prev.map((x) => (x.id === spaceId ? { ...x, orders, openedAt, drinkLog } : x)))
+    void storage.updateSpace(spaceId, { orders, openedAt })
+    void storage.updateSpace(spaceId, { drinkLog })
+  }
+
+  const toggleService = (spaceId: string, on: boolean) => {
+    const s = spaces.find((x) => x.id === spaceId)
+    if (!s) return
+    const orders = on
+      ? autoFreeOrders(s.orders, Math.floor(bottleCount(s) / 4))
+      : s.orders.map((o) => ({ ...o, service: 0 }))
+    setSpaces((prev) =>
+      prev.map((x) => (x.id === spaceId ? { ...x, service3plus1: on, orders } : x)),
+    )
+    void storage.updateSpace(spaceId, { service3plus1: on })
+    void storage.updateSpace(spaceId, { orders })
+  }
+
+  const applyAutoService = (spaceId: string) => {
+    const s = spaces.find((x) => x.id === spaceId)
+    if (!s) return
+    const orders = autoFreeOrders(s.orders, Math.floor(bottleCount(s) / 4))
+    setSpaces((prev) => prev.map((x) => (x.id === spaceId ? { ...x, orders } : x)))
+    void storage.updateSpace(spaceId, { orders })
+  }
+
+  const setItemService = (spaceId: string, orderId: string, n: number) => {
+    const s = spaces.find((x) => x.id === spaceId)
+    if (!s) return
+    const orders = s.orders.map((o) =>
+      o.id === orderId ? { ...o, service: Math.max(0, Math.min(n, o.qty)) } : o,
+    )
+    setSpaces((prev) => prev.map((x) => (x.id === spaceId ? { ...x, orders } : x)))
+    void storage.updateSpace(spaceId, { orders })
+  }
+
   const clearSpace = (spaceId: string) => {
     setSpaces((prev) =>
       prev.map((s) =>
         s.id === spaceId
-          ? { ...s, customer: '', orders: [], tcLog: [], drinkLog: [], girls: [], headcount: 0, openedAt: null }
+          ? { ...s, customer: '', orders: [], tcLog: [], drinkLog: [], girls: [], headcount: 0, service3plus1: false, openedAt: null }
           : s,
       ),
     )
@@ -232,6 +310,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     void storage.updateSpace(spaceId, { drinkLog: [] })
     void storage.updateSpace(spaceId, { girls: [] })
     void storage.updateSpace(spaceId, { headcount: 0 })
+    void storage.updateSpace(spaceId, { service3plus1: false })
   }
 
   // --- 아가씨 ---
@@ -343,6 +422,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         drinkLog: [],
         girls: [],
         headcount: 0,
+        service3plus1: false,
         openedAt: null,
       })),
     )
@@ -351,6 +431,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       void storage.updateSpace(s.id, { drinkLog: [] })
       void storage.updateSpace(s.id, { girls: [] })
       void storage.updateSpace(s.id, { headcount: 0 })
+      void storage.updateSpace(s.id, { service3plus1: false })
     })
     const s = { ...settings, venueOpenedAt: null }
     setSettings(s)
@@ -365,6 +446,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     settings,
     loading,
     bottleCount,
+    serviceCount,
+    freeAllowed,
     drinkTotal,
     girlAmount,
     girlElapsed,
@@ -378,7 +461,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setCustomer,
     setHeadcount,
     addOrder,
+    addCustomOrder,
     changeQty,
+    toggleService,
+    applyAutoService,
+    setItemService,
     clearSpace,
     addGirl,
     updateGirl,

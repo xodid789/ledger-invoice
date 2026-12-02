@@ -26,6 +26,8 @@ export default function Room() {
     members,
     settings,
     bottleCount,
+    serviceCount,
+    freeAllowed,
     drinkTotal,
     tcTotal,
     roomFee,
@@ -37,7 +39,11 @@ export default function Room() {
     setCustomer,
     setHeadcount,
     addOrder,
+    addCustomOrder,
     changeQty,
+    toggleService,
+    applyAutoService,
+    setItemService,
     clearSpace,
     addGirl,
     updateGirl,
@@ -48,6 +54,8 @@ export default function Room() {
   const [gName, setGName] = useState('')
   const [gMember, setGMember] = useState('')
   const [gStart, setGStart] = useState(hm(Date.now()))
+  const [cName, setCName] = useState('')
+  const [cPrice, setCPrice] = useState('')
 
   const space = spaces.find((s) => s.id === id)
   if (!space) return <p className="muted">공간을 찾을 수 없습니다.</p>
@@ -67,6 +75,15 @@ export default function Room() {
     addGirl(space!.id, { name, memberId: (gMember || defaultMemberId) || null, startAt })
     setGName('')
     setGStart(hm(Date.now()))
+  }
+
+  function handleAddCustom() {
+    const name = cName.trim()
+    const price = Number(cPrice)
+    if (!name || !(price >= 0)) return
+    addCustomOrder(space!.id, name, price)
+    setCName('')
+    setCPrice('')
   }
 
   function editStart(g: Girl) {
@@ -135,22 +152,76 @@ export default function Room() {
         ))}
       </div>
 
+      <div className="girl-add" style={{ marginTop: 8 }}>
+        <input
+          type="text"
+          placeholder="술 이름 직접 입력"
+          value={cName}
+          onChange={(e) => setCName(e.target.value)}
+        />
+        <input
+          type="number"
+          inputMode="numeric"
+          placeholder="가격"
+          value={cPrice}
+          style={{ maxWidth: 110 }}
+          onChange={(e) => setCPrice(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') handleAddCustom()
+          }}
+        />
+        <button className="btn btn-primary" onClick={handleAddCustom}>
+          + 추가
+        </button>
+      </div>
+
       <h2 className="section-title">주문 내역</h2>
+      <label className="svc-check">
+        <input
+          type="checkbox"
+          checked={!!space.service3plus1}
+          onChange={(e) => toggleService(space.id, e.target.checked)}
+        />
+        3+1 서비스 (4병마다 1병 무료)
+      </label>
+      {space.service3plus1 && (
+        <div className="svc-info">
+          <span className="muted">
+            무료 가능 {freeAllowed(space)}병 · 적용 {serviceCount(space)}병
+          </span>
+          <button className="btn btn-sm btn-secondary" onClick={() => applyAutoService(space.id)}>
+            싼 술부터 자동
+          </button>
+        </div>
+      )}
       {space.orders.length === 0 ? (
         <p className="muted">위 메뉴를 눌러 주문을 추가하세요.</p>
       ) : (
         <div className="orders">
-          {space.orders.map((o) => (
-            <div className="order" key={o.id}>
-              <span className="order__name">{o.name}</span>
-              <div className="qty">
-                <button onClick={() => changeQty(space.id, o.id, -1)}>−</button>
-                <span className="qty__n">{o.qty}</span>
-                <button onClick={() => changeQty(space.id, o.id, 1)}>＋</button>
+          {space.orders.map((o) => {
+            const svc = Math.min(o.service || 0, o.qty)
+            return (
+              <div className="order" key={o.id}>
+                <span className="order__name">
+                  {o.name}
+                  {svc > 0 && <span className="svc-tag">서비스 {svc}</span>}
+                </span>
+                <div className="qty">
+                  <button onClick={() => changeQty(space.id, o.id, -1)}>−</button>
+                  <span className="qty__n">{o.qty}</span>
+                  <button onClick={() => changeQty(space.id, o.id, 1)}>＋</button>
+                </div>
+                {space.service3plus1 && (
+                  <div className="qty svc-qty">
+                    <button onClick={() => setItemService(space.id, o.id, svc - 1)}>−</button>
+                    <span className="qty__n">무{svc}</span>
+                    <button onClick={() => setItemService(space.id, o.id, svc + 1)}>＋</button>
+                  </div>
+                )}
+                <span className="order__amt">{won(o.price * (o.qty - svc))}원</span>
               </div>
-              <span className="order__amt">{won(o.price * o.qty)}원</span>
-            </div>
-          ))}
+            )
+          })}
         </div>
       )}
 
@@ -284,7 +355,9 @@ export default function Room() {
       <div className="room-foot">
         <div className="room-sums">
           <div>
-            <span className="muted">주대 (술 {bottleCount(space)}병)</span>
+            <span className="muted">
+              주대 (술 {bottleCount(space)}병{serviceCount(space) > 0 ? ` · 서비스 ${serviceCount(space)}병` : ''})
+            </span>
             <b>{won(drinkTotal(space))}원</b>
           </div>
           <div>

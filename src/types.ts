@@ -4,6 +4,7 @@ export interface OrderItem {
   name: string // 주문 당시 메뉴명 스냅샷
   price: number // 주문 당시 가격 스냅샷
   qty: number // 병 수
+  service?: number // 3+1 서비스로 무료 처리된 병 수 (0~qty)
 }
 
 // (레거시) 예전 아가씨 TC 기록 — 새 모델에서는 사용하지 않음, 호환용으로 유지.
@@ -49,6 +50,7 @@ export interface Space {
   drinkLog: DrinkLog[] // 술 추가 시각 로그 (추가된 순서대로)
   girls: Girl[] // 이 방의 아가씨들
   headcount: number // 손님 인원수 (RT 계산용)
+  service3plus1: boolean // 3+1 서비스 적용 여부
   openedAt: number | null // 첫 주문/입장 시각, null이면 빈 곳
 }
 

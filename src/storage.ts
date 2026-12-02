@@ -43,6 +43,7 @@ interface SpaceRow {
   drink_log: DrinkLog[] | null
   girls: Girl[] | null
   headcount: number | null
+  service_3plus1: boolean | null
   opened_at: number | null
 }
 const fromSpaceRow = (r: SpaceRow): Space => ({
@@ -55,6 +56,7 @@ const fromSpaceRow = (r: SpaceRow): Space => ({
   drinkLog: r.drink_log ?? [],
   girls: r.girls ?? [],
   headcount: r.headcount ?? 0,
+  service3plus1: r.service_3plus1 ?? false,
   openedAt: r.opened_at,
 })
 const toSpaceRow = (p: Partial<Space>): Record<string, unknown> => {
@@ -67,6 +69,7 @@ const toSpaceRow = (p: Partial<Space>): Record<string, unknown> => {
   if (p.drinkLog !== undefined) row.drink_log = p.drinkLog
   if (p.girls !== undefined) row.girls = p.girls
   if (p.headcount !== undefined) row.headcount = p.headcount
+  if (p.service3plus1 !== undefined) row.service_3plus1 = p.service3plus1
   if (p.openedAt !== undefined) row.opened_at = p.openedAt
   return row
 }
