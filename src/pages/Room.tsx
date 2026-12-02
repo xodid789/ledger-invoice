@@ -34,6 +34,7 @@ export default function Room() {
     girlElapsed,
     memberColor,
     setCustomer,
+    setHeadcount,
     addOrder,
     changeQty,
     clearSpace,
@@ -110,6 +111,17 @@ export default function Room() {
           value={space.customer}
           placeholder="예: 김사장"
           onChange={(e) => setCustomer(space.id, e.target.value)}
+        />
+      </label>
+
+      <label className="field">
+        <span>인원수 (RT 기준)</span>
+        <input
+          type="number"
+          inputMode="numeric"
+          min={0}
+          value={space.headcount || 0}
+          onChange={(e) => setHeadcount(space.id, Number(e.target.value) || 0)}
         />
       </label>
 

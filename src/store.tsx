@@ -23,6 +23,7 @@ interface Store {
   memberColor: (memberId: string | null) => string
   // 공간(방) 동작
   setCustomer: (spaceId: string, name: string) => void
+  setHeadcount: (spaceId: string, n: number) => void
   addOrder: (spaceId: string, menu: MenuItem) => void
   changeQty: (spaceId: string, orderId: string, delta: number) => void
   clearSpace: (spaceId: string) => void
@@ -128,8 +129,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     space.customer.trim() !== '' || space.orders.length > 0 || girlsIn(space).length > 0
   const roomFee = (space: Space) => {
     if (!isOccupied(space)) return 0
-    return space.group === '홀' || space.group === '바'
-      ? settings.hallBarCharge
+    const from = settings.rtHighFrom || 5
+    return (space.headcount || 0) >= from
+      ? settings.rtHighCharge || 100000
       : settings.roomCharge
   }
   const spaceTotal = (space: Space) => drinkTotal(space) + tcTotal(space) + roomFee(space)
@@ -142,6 +144,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const setCustomer = (spaceId: string, name: string) => {
     setSpaces((prev) => prev.map((s) => (s.id === spaceId ? { ...s, customer: name } : s)))
     void storage.updateSpace(spaceId, { customer: name })
+  }
+
+  const setHeadcount = (spaceId: string, n: number) => {
+    const v = Math.max(0, n || 0)
+    setSpaces((prev) => prev.map((s) => (s.id === spaceId ? { ...s, headcount: v } : s)))
+    void storage.updateSpace(spaceId, { headcount: v })
   }
 
   const addOrder = (spaceId: string, m: MenuItem) => {
@@ -200,13 +208,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setSpaces((prev) =>
       prev.map((s) =>
         s.id === spaceId
-          ? { ...s, customer: '', orders: [], tcLog: [], drinkLog: [], girls: [], openedAt: null }
+          ? { ...s, customer: '', orders: [], tcLog: [], drinkLog: [], girls: [], headcount: 0, openedAt: null }
           : s,
       ),
     )
     void storage.updateSpace(spaceId, { customer: '', orders: [], tcLog: [], openedAt: null })
     void storage.updateSpace(spaceId, { drinkLog: [] })
     void storage.updateSpace(spaceId, { girls: [] })
+    void storage.updateSpace(spaceId, { headcount: 0 })
   }
 
   // --- 아가씨 ---
@@ -316,6 +325,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         tcLog: [],
         drinkLog: [],
         girls: [],
+        headcount: 0,
         openedAt: null,
       })),
     )
@@ -323,6 +333,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       void storage.updateSpace(s.id, { customer: '', orders: [], tcLog: [], openedAt: null })
       void storage.updateSpace(s.id, { drinkLog: [] })
       void storage.updateSpace(s.id, { girls: [] })
+      void storage.updateSpace(s.id, { headcount: 0 })
     })
     const s = { ...settings, venueOpenedAt: null }
     setSettings(s)
@@ -347,6 +358,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     memberName,
     memberColor,
     setCustomer,
+    setHeadcount,
     addOrder,
     changeQty,
     clearSpace,

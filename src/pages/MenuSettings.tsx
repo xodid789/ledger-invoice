@@ -128,16 +128,25 @@ export default function MenuSettings() {
           value={settings.roomCharge}
           onChange={(e) => saveSettings({ ...settings, roomCharge: Number(e.target.value) })}
         />
-        <span className="won-label">원 — 방</span>
+        <span className="won-label">원 — 방 기본</span>
       </div>
       <div className="field--row-2">
         <input
           type="number"
           inputMode="numeric"
-          value={settings.hallBarCharge}
-          onChange={(e) => saveSettings({ ...settings, hallBarCharge: Number(e.target.value) })}
+          value={settings.rtHighFrom}
+          onChange={(e) => saveSettings({ ...settings, rtHighFrom: Number(e.target.value) || 0 })}
         />
-        <span className="won-label">원 — 홀·바</span>
+        <span className="won-label">명 이상이면</span>
+      </div>
+      <div className="field--row-2">
+        <input
+          type="number"
+          inputMode="numeric"
+          value={settings.rtHighCharge}
+          onChange={(e) => saveSettings({ ...settings, rtHighCharge: Number(e.target.value) || 0 })}
+        />
+        <span className="won-label">원 (인원 많을 때)</span>
       </div>
 
       <h2 className="section-title">메뉴 · 가격 (약칭은 현황판 표시용)</h2>

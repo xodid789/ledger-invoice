@@ -22,8 +22,10 @@ export function newId(): string {
 export const defaultSettings: Settings = {
   venueName: '',
   hourlyRate: 120000,
-  roomCharge: 70000,
+  roomCharge: 80000,
   hallBarCharge: 50000,
+  rtHighCharge: 100000,
+  rtHighFrom: 5,
   members: [],
   tcBlockMinutes: 30,
   tcBlockAmount: 60000,
@@ -41,6 +43,7 @@ interface SpaceRow {
   tc_log: TcRecord[] | null
   drink_log: DrinkLog[] | null
   girls: Girl[] | null
+  headcount: number | null
   opened_at: number | null
 }
 const fromSpaceRow = (r: SpaceRow): Space => ({
@@ -52,6 +55,7 @@ const fromSpaceRow = (r: SpaceRow): Space => ({
   tcLog: r.tc_log ?? [],
   drinkLog: r.drink_log ?? [],
   girls: r.girls ?? [],
+  headcount: r.headcount ?? 0,
   openedAt: r.opened_at,
 })
 const toSpaceRow = (p: Partial<Space>): Record<string, unknown> => {
@@ -63,6 +67,7 @@ const toSpaceRow = (p: Partial<Space>): Record<string, unknown> => {
   if (p.tcLog !== undefined) row.tc_log = p.tcLog
   if (p.drinkLog !== undefined) row.drink_log = p.drinkLog
   if (p.girls !== undefined) row.girls = p.girls
+  if (p.headcount !== undefined) row.headcount = p.headcount
   if (p.openedAt !== undefined) row.opened_at = p.openedAt
   return row
 }
@@ -99,6 +104,8 @@ interface SettingsRow {
   hourly_rate: number
   room_charge: number
   hall_bar_charge: number
+  rt_high_charge: number | null
+  rt_high_from: number | null
   members: Member[] | null
   tc_block_minutes: number | null
   tc_block_amount: number | null
@@ -109,6 +116,8 @@ const fromSettingsRow = (r: SettingsRow): Settings => ({
   hourlyRate: r.hourly_rate,
   roomCharge: r.room_charge,
   hallBarCharge: r.hall_bar_charge,
+  rtHighCharge: r.rt_high_charge ?? 100000,
+  rtHighFrom: r.rt_high_from ?? 5,
   members: r.members ?? [],
   tcBlockMinutes: r.tc_block_minutes ?? 30,
   tcBlockAmount: r.tc_block_amount ?? 60000,
@@ -119,6 +128,8 @@ const toSettingsRow = (s: Settings): Record<string, unknown> => ({
   hourly_rate: s.hourlyRate,
   room_charge: s.roomCharge,
   hall_bar_charge: s.hallBarCharge,
+  rt_high_charge: s.rtHighCharge,
+  rt_high_from: s.rtHighFrom,
   members: s.members,
   tc_block_minutes: s.tcBlockMinutes,
   tc_block_amount: s.tcBlockAmount,
