@@ -11,10 +11,10 @@ export default function Bill() {
   if (!space) return <p className="muted">공간을 찾을 수 없습니다.</p>
 
   const girls = girlsIn(space)
-  // 같은 이름끼리 합산
   const tcMap = new Map<string, number>()
   girls.forEach((g) => tcMap.set(g.name, (tcMap.get(g.name) || 0) + girlAmount(g)))
-  const tcRows = [...tcMap.entries()]
+  const tcGirls = [...tcMap.entries()].sort((a, b) => b[1] - a[1])
+  const rt = roomFee(space)
 
   return (
     <div>
@@ -28,114 +28,76 @@ export default function Bill() {
         </button>
       </div>
 
-      <div className="receipt">
-        <h2 className="receipt__title">계 산 서</h2>
-        {settings.venueName && <p className="receipt__venue">{settings.venueName}</p>}
-        <div className="receipt__meta">
-          <div>
-            <span className="lbl">일자</span> {formatDate(todayStr())}
-          </div>
-          <div>
-            <span className="lbl">테이블</span> {space.label}
-          </div>
-          <div>
-            <span className="lbl">손님</span> {space.customer || '―'}
-          </div>
-        </div>
+      <div className="lux-wrap">
+        <div className="lux-bill">
+          <div className="lux-frame">
+            <div className="lux-head">
+              {settings.venueName && <div className="lux-venue">{settings.venueName}</div>}
+              <div className="lux-title">BILL</div>
+              <div className="lux-meta">
+                <span className="lux-room">{space.label}</span>
+                {space.customer && <span className="lux-cust">{space.customer} 님</span>}
+                <span className="lux-date">{formatDate(todayStr())}</span>
+              </div>
+            </div>
 
-        <p className="receipt__sub">■ 주대 (술)</p>
-        <table className="receipt__table">
-          <thead>
-            <tr>
-              <th>메뉴</th>
-              <th>수량</th>
-              <th>단가</th>
-              <th>금액</th>
-            </tr>
-          </thead>
-          <tbody>
-            {space.orders.length === 0 ? (
-              <tr>
-                <td colSpan={4} className="t-empty">
-                  주문 없음
-                </td>
-              </tr>
-            ) : (
-              space.orders.map((o) => {
+            <div className="lux-rule" />
+
+            <div className="lux-lines">
+              {space.orders.length === 0 && tcGirls.length === 0 && (
+                <div className="lux-empty">주문 내역이 없습니다</div>
+              )}
+              {space.orders.map((o) => {
                 const svc = Math.min(o.service || 0, o.qty)
                 return (
-                  <tr key={o.id}>
-                    <td className="t-name">
-                      {o.name}
-                      {svc > 0 && ` (서비스 ${svc})`}
-                    </td>
-                    <td className="t-num">{o.qty}</td>
-                    <td className="t-num">{won(o.price)}</td>
-                    <td className="t-num">{won(o.price * (o.qty - svc))}</td>
-                  </tr>
+                  <div className="lux-line" key={o.id}>
+                    <span className="lux-item">
+                      {o.name} <em>× {o.qty}</em>
+                      {svc > 0 && <span className="lux-svc">서비스 {svc}</span>}
+                    </span>
+                    <span className="lux-lead" />
+                    <span className="lux-amt">{won(o.price * (o.qty - svc))}</span>
+                  </div>
                 )
-              })
+              })}
+              {rt > 0 && (
+                <div className="lux-line">
+                  <span className="lux-item">RT</span>
+                  <span className="lux-lead" />
+                  <span className="lux-amt">{won(rt)}</span>
+                </div>
+              )}
+            </div>
+
+            {tcGirls.length > 0 && (
+              <>
+                <div className="lux-rule" />
+                <div className="lux-line lux-tc-head">
+                  <span className="lux-item">T&nbsp;·&nbsp;C</span>
+                  <span className="lux-lead" />
+                  <span className="lux-amt">{won(tcTotal(space))}</span>
+                </div>
+                <div className="lux-girls">
+                  {tcGirls.map(([name, amt]) => (
+                    <div className="lux-girl" key={name}>
+                      <div className="lux-girl-amt">{won(amt)}</div>
+                      <div className="lux-girl-name">{name}</div>
+                    </div>
+                  ))}
+                </div>
+              </>
             )}
-          </tbody>
-          <tfoot>
-            <tr>
-              <td colSpan={3} className="t-lbl">
-                주대 소계
-              </td>
-              <td className="t-num">{won(drinkTotal(space))}</td>
-            </tr>
-          </tfoot>
-        </table>
 
-        <p className="receipt__sub">■ TC (아가씨)</p>
-        <table className="receipt__table">
-          <thead>
-            <tr>
-              <th>이름</th>
-              <th>금액</th>
-            </tr>
-          </thead>
-          <tbody>
-            {tcRows.length === 0 ? (
-              <tr>
-                <td colSpan={2} className="t-empty">
-                  없음
-                </td>
-              </tr>
-            ) : (
-              tcRows.map(([name, amt]) => (
-                <tr key={name}>
-                  <td className="t-name">{name}</td>
-                  <td className="t-num">{won(amt)}</td>
-                </tr>
-              ))
-            )}
-          </tbody>
-          <tfoot>
-            <tr>
-              <td className="t-lbl">TC 소계</td>
-              <td className="t-num">{won(tcTotal(space))}</td>
-            </tr>
-          </tfoot>
-        </table>
+            <div className="lux-rule lux-rule--bold" />
 
-        {roomFee(space) > 0 && (
-          <p className="receipt__line">
-            <span>■ RT</span>
-            <b>{won(roomFee(space))}원</b>
-          </p>
-        )}
+            <div className="lux-total">
+              <span className="lux-total-label">합계</span>
+              <span className="lux-total-amt">₩ {won(spaceTotal(space))}</span>
+            </div>
 
-        <table className="receipt__table receipt__grand">
-          <tbody>
-            <tr className="t-grand">
-              <td className="t-lbl">합계금액</td>
-              <td className="t-num">{won(spaceTotal(space))}원</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <p className="receipt__confirm">감사합니다.</p>
+            <div className="lux-thanks">THANK YOU</div>
+          </div>
+        </div>
       </div>
     </div>
   )
