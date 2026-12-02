@@ -21,6 +21,12 @@ export default function Bill() {
   })
   const tcGirls = [...tcMap.values()].sort((a, b) => b.amount - a.amount)
   const rt = roomFee(space)
+  const expensesArr = space.expenses ?? []
+  // 일반 지출은 '지출' 한 줄로 합산, 서비스는 S.V로 따로, 직결은 제외
+  const expenseNormalTotal = expensesArr
+    .filter((e) => (e.kind || 'normal') === 'normal')
+    .reduce((s, e) => s + (Number(e.amount) || 0), 0)
+  const serviceExpenses = expensesArr.filter((e) => e.kind === 'service')
 
   return (
     <div>
@@ -71,25 +77,25 @@ export default function Bill() {
                   </div>
                 )
               })}
-              {(space.expenses ?? []).map((ex) => {
-                const kind = ex.kind || 'normal'
-                if (kind === 'direct') return null // 직결은 손님 계산서 제외
-                const isSvc = kind === 'service'
-                return (
-                  <div className={`lux-line${isSvc ? ' lux-sv' : ''}`} key={ex.id}>
-                    <span className="lux-item">
-                      {ex.name}
-                      {isSvc && (
-                        <span className="lux-qty">
-                          <em>({(space.customer || '').includes('시영') ? '시영 ' : ''}S.V)</em>
-                        </span>
-                      )}
+              {expenseNormalTotal > 0 && (
+                <div className="lux-line">
+                  <span className="lux-item">지출</span>
+                  <span className="lux-lead" />
+                  <span className="lux-amt">{won(expenseNormalTotal)}</span>
+                </div>
+              )}
+              {serviceExpenses.map((ex) => (
+                <div className="lux-line lux-sv" key={ex.id}>
+                  <span className="lux-item">
+                    {ex.name}
+                    <span className="lux-qty">
+                      <em>({(space.customer || '').includes('시영') ? '시영 ' : ''}S.V)</em>
                     </span>
-                    <span className="lux-lead" />
-                    <span className="lux-amt">{won(ex.amount)}</span>
-                  </div>
-                )
-              })}
+                  </span>
+                  <span className="lux-lead" />
+                  <span className="lux-amt">{won(ex.amount)}</span>
+                </div>
+              ))}
               {rt > 0 && (
                 <div className="lux-line">
                   <span className="lux-item">RT</span>
