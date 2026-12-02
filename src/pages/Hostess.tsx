@@ -22,7 +22,7 @@ export default function Hostess() {
   const gae = (amount: number): string => {
     const c = amount / perTC
     const s = Number.isInteger(c) ? String(c) : String(Math.round(c * 10) / 10)
-    return `${s}개`
+    return `${won(amount)}원-${s}개`
   }
 
   const allGirls = spaces.flatMap((s) =>
