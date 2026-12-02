@@ -1309,8 +1309,15 @@ select {
   font-weight: 700;
   white-space: nowrap;
 }
-.lux-sv .lux-item,
-.lux-sv .lux-amt {
+.lux-qty {
+  flex: 0 0 auto;
+  margin-right: 12px;
+  font-size: 13px;
+  color: #6b5f4c;
+  white-space: nowrap;
+}
+.lux-qty em {
+  font-style: normal;
   color: #a9823c;
 }
 .lux-tc-head .lux-item {
