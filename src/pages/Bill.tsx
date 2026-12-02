@@ -35,7 +35,7 @@ export default function Bill() {
               <div className="lux-title">BILL</div>
               <div className="lux-meta">
                 <span className="lux-room">{space.label}</span>
-                {space.customer && <span className="lux-cust">{space.customer} 님</span>}
+                {space.customer && <span className="lux-cust">{space.customer}</span>}
                 <span className="lux-date">{formatDate(todayStr())}</span>
               </div>
             </div>
