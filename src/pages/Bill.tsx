@@ -21,6 +21,11 @@ export default function Bill() {
   })
   const tcGirls = [...tcMap.values()].sort((a, b) => b.amount - a.amount)
   const rt = roomFee(space)
+  // 3+1 무료분 총액 (별도 S.V 항목으로 차감 표시)
+  const serviceValue = space.orders.reduce(
+    (s, o) => s + o.price * Math.min(o.service || 0, o.qty),
+    0,
+  )
 
   return (
     <div>
@@ -53,19 +58,22 @@ export default function Bill() {
               {space.orders.length === 0 && tcGirls.length === 0 && (
                 <div className="lux-empty">주문 내역이 없습니다</div>
               )}
-              {space.orders.map((o) => {
-                const svc = Math.min(o.service || 0, o.qty)
-                return (
-                  <div className="lux-line" key={o.id}>
-                    <span className="lux-item">
-                      {o.name} <em>× {o.qty}</em>
-                      {svc > 0 && <span className="lux-svc">서비스 {svc}</span>}
-                    </span>
-                    <span className="lux-lead" />
-                    <span className="lux-amt">{won(o.price * (o.qty - svc))}</span>
-                  </div>
-                )
-              })}
+              {space.orders.map((o) => (
+                <div className="lux-line" key={o.id}>
+                  <span className="lux-item">
+                    {o.name} <em>× {o.qty}</em>
+                  </span>
+                  <span className="lux-lead" />
+                  <span className="lux-amt">{won(o.price * o.qty)}</span>
+                </div>
+              ))}
+              {serviceValue > 0 && (
+                <div className="lux-line lux-sv">
+                  <span className="lux-item">{space.customer ? `${space.customer} ` : ''}S.V</span>
+                  <span className="lux-lead" />
+                  <span className="lux-amt">- {won(serviceValue)}</span>
+                </div>
+              )}
               {rt > 0 && (
                 <div className="lux-line">
                   <span className="lux-item">RT</span>

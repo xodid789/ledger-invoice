@@ -1309,6 +1309,10 @@ select {
   font-weight: 700;
   white-space: nowrap;
 }
+.lux-sv .lux-item,
+.lux-sv .lux-amt {
+  color: #a9823c;
+}
 .lux-tc-head .lux-item {
   letter-spacing: 1px;
   color: #a9823c;
