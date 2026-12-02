@@ -19,14 +19,12 @@ function nextColor(name: string, members: { color: string }[]): string {
 
 export default function MenuSettings() {
   const navigate = useNavigate()
-  const { menu, settings, updateMenu, addMenu, removeMenu, saveSettings, addMember, removeMember } =
+  const { menu, members, settings, updateMenu, addMenu, removeMenu, saveSettings, addMember, removeMember } =
     useStore()
   const [newName, setNewName] = useState('')
   const [newAbbr, setNewAbbr] = useState('')
   const [newPrice, setNewPrice] = useState('')
   const [mName, setMName] = useState('')
-
-  const members = settings.members ?? []
 
   function addMenuItem() {
     const p = Number(newPrice)

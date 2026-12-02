@@ -92,7 +92,6 @@ export interface Settings {
   hallBarCharge: number // (레거시) 미사용
   rtHighCharge: number // N명 이상일 때 RT, 기본 100000
   rtHighFrom: number // 이 인원수부터 rtHighCharge 적용, 기본 5
-  members: Member[] // 멤버(색) 목록
   tcBlockMinutes: number // TC 블록 길이(분), 기본 30
   tcBlockAmount: number // TC 블록당 금액(원), 기본 60000
   venueOpenedAt: number | null // 오픈 기록 시각

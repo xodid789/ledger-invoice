@@ -26,7 +26,6 @@ export const defaultSettings: Settings = {
   hallBarCharge: 50000,
   rtHighCharge: 100000,
   rtHighFrom: 5,
-  members: [],
   tcBlockMinutes: 30,
   tcBlockAmount: 60000,
   venueOpenedAt: null,
@@ -106,7 +105,6 @@ interface SettingsRow {
   hall_bar_charge: number
   rt_high_charge: number | null
   rt_high_from: number | null
-  members: Member[] | null
   tc_block_minutes: number | null
   tc_block_amount: number | null
   venue_opened_at: number | null
@@ -118,7 +116,6 @@ const fromSettingsRow = (r: SettingsRow): Settings => ({
   hallBarCharge: r.hall_bar_charge,
   rtHighCharge: r.rt_high_charge ?? 100000,
   rtHighFrom: r.rt_high_from ?? 5,
-  members: r.members ?? [],
   tcBlockMinutes: r.tc_block_minutes ?? 30,
   tcBlockAmount: r.tc_block_amount ?? 60000,
   venueOpenedAt: r.venue_opened_at ?? null,
@@ -130,11 +127,25 @@ const toSettingsRow = (s: Settings): Record<string, unknown> => ({
   hall_bar_charge: s.hallBarCharge,
   rt_high_charge: s.rtHighCharge,
   rt_high_from: s.rtHighFrom,
-  members: s.members,
   tc_block_minutes: s.tcBlockMinutes,
   tc_block_amount: s.tcBlockAmount,
   venue_opened_at: s.venueOpenedAt,
 })
+
+// --- 멤버 (별도 테이블) ---
+async function fetchMembers(): Promise<Member[]> {
+  const { data, error } = await supabase.from('members').select('*').order('name')
+  if (error) throw error
+  return data as Member[]
+}
+async function insertMember(m: Member): Promise<void> {
+  const { error } = await supabase.from('members').insert(m)
+  if (error) console.error('insertMember', error)
+}
+async function deleteMember(id: string): Promise<void> {
+  const { error } = await supabase.from('members').delete().eq('id', id)
+  if (error) console.error('deleteMember', error)
+}
 
 // --- 불러오기 ---
 
@@ -303,11 +314,32 @@ function subscribeSettings(onChange: (settings: Settings) => void): Unsubscribe 
   return () => void supabase.removeChannel(channel)
 }
 
+function subscribeMembers(onChange: (row: Member, kind: ChangeKind) => void): Unsubscribe {
+  const channel = supabase
+    .channel('members-realtime')
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: 'members' },
+      (payload) => {
+        if (payload.eventType === 'DELETE') {
+          onChange(payload.old as Member, 'delete')
+        } else {
+          onChange(payload.new as Member, 'upsert')
+        }
+      },
+    )
+    .subscribe()
+  return () => void supabase.removeChannel(channel)
+}
+
 export const storage = {
   fetchSpaces,
   fetchHostesses,
   fetchMenu,
   fetchSettings,
+  fetchMembers,
+  insertMember,
+  deleteMember,
   updateSpace,
   insertHostess,
   updateHostess,
@@ -320,6 +352,7 @@ export const storage = {
   subscribeHostesses,
   subscribeMenu,
   subscribeSettings,
+  subscribeMembers,
   insertClosure,
   fetchClosures,
 }

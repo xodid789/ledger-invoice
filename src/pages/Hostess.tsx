@@ -3,10 +3,8 @@ import { useStore } from '../store'
 import { won } from '../lib/format'
 
 export default function Hostess() {
-  const { spaces, settings, girlsIn, girlAmount } = useStore()
+  const { spaces, members, settings, girlsIn, girlAmount } = useStore()
   const [openPersons, setOpenPersons] = useState(false)
-
-  const members = settings.members ?? []
   // 회사를 맨 앞으로 (나머지는 등록 순서 유지)
   const ordered = [...members].sort((a, b) => (a.name === '회사' ? 0 : 1) - (b.name === '회사' ? 0 : 1))
   // 멤버 미지정/모르는 멤버 → 회사(없으면 첫 멤버)로 귀속

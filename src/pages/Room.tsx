@@ -23,6 +23,7 @@ export default function Room() {
     now,
     spaces,
     menu,
+    members,
     settings,
     bottleCount,
     drinkTotal,
@@ -43,7 +44,6 @@ export default function Room() {
     removeGirl,
   } = useStore()
 
-  const members = settings.members ?? []
   const defaultMemberId = members.find((m) => m.name === '회사')?.id ?? members[0]?.id ?? ''
   const [gName, setGName] = useState('')
   const [gMember, setGMember] = useState('')

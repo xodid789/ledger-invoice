@@ -1,12 +1,13 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { ClosureRecord, Girl, MenuItem, Settings, Space } from './types'
+import type { ClosureRecord, Girl, Member, MenuItem, Settings, Space } from './types'
 import { defaultSettings, newId, storage } from './storage'
 
 interface Store {
   now: number // 1초마다 갱신되는 현재 시각(진행 중 TC 계산용)
   spaces: Space[]
   menu: MenuItem[]
+  members: Member[]
   settings: Settings
   loading: boolean
   // 파생 값
@@ -55,6 +56,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [now, setNow] = useState(() => Date.now())
   const [spaces, setSpaces] = useState<Space[]>([])
   const [menu, setMenu] = useState<MenuItem[]>([])
+  const [members, setMembers] = useState<Member[]>([])
   const [settings, setSettings] = useState<Settings>(defaultSettings)
   const [closures, setClosures] = useState<ClosureRecord[]>([])
   const [loading, setLoading] = useState(true)
@@ -68,6 +70,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     Promise.all([
       storage.fetchSpaces().then(setSpaces),
       storage.fetchMenu().then(setMenu),
+      storage.fetchMembers().then(setMembers),
       storage.fetchSettings().then(setSettings),
       storage.fetchClosures().then(setClosures),
     ])
@@ -103,6 +106,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => storage.subscribeSettings(setSettings), [])
 
+  useEffect(() => {
+    const unsub = storage.subscribeMembers((row, kind) =>
+      setMembers((prev) =>
+        kind === 'delete'
+          ? prev.filter((m) => m.id !== row.id)
+          : prev.some((m) => m.id === row.id)
+            ? prev.map((m) => (m.id === row.id ? row : m))
+            : [...prev, row],
+      ),
+    )
+    return unsub
+  }, [])
+
   const blockMin = settings.tcBlockMinutes || 30
   const blockAmt = settings.tcBlockAmount || 60000
 
@@ -137,9 +153,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const spaceTotal = (space: Space) => drinkTotal(space) + tcTotal(space) + roomFee(space)
 
   const memberName = (memberId: string | null) =>
-    (settings.members ?? []).find((m) => m.id === memberId)?.name ?? '무소속'
+    members.find((m) => m.id === memberId)?.name ?? '무소속'
   const memberColor = (memberId: string | null) =>
-    (settings.members ?? []).find((m) => m.id === memberId)?.color ?? ''
+    members.find((m) => m.id === memberId)?.color ?? ''
 
   const setCustomer = (spaceId: string, name: string) => {
     setSpaces((prev) => prev.map((s) => (s.id === spaceId ? { ...s, customer: name } : s)))
@@ -263,14 +279,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     writeGirls(spaceId, girls)
   }
 
-  // --- 멤버 ---
+  // --- 멤버 (별도 테이블) ---
   const addMember = (name: string, color: string) => {
-    const members = [...(settings.members ?? []), { id: newId(), name: name.trim(), color }]
-    saveSettings({ ...settings, members })
+    const m: Member = { id: newId(), name: name.trim(), color }
+    setMembers((prev) => [...prev, m])
+    void storage.insertMember(m)
   }
   const removeMember = (id: string) => {
-    const members = (settings.members ?? []).filter((m) => m.id !== id)
-    saveSettings({ ...settings, members })
+    setMembers((prev) => prev.filter((m) => m.id !== id))
+    void storage.deleteMember(id)
   }
 
   const updateMenu = (id: string, patch: Partial<MenuItem>) => {
@@ -344,6 +361,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     now,
     spaces,
     menu,
+    members,
     settings,
     loading,
     bottleCount,
