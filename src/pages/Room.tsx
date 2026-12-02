@@ -43,6 +43,7 @@ export default function Room() {
   } = useStore()
 
   const members = settings.members ?? []
+  const defaultMemberId = members.find((m) => m.name === '회사')?.id ?? members[0]?.id ?? ''
   const [gName, setGName] = useState('')
   const [gMember, setGMember] = useState('')
   const [gStart, setGStart] = useState(hm(Date.now()))
@@ -62,7 +63,7 @@ export default function Room() {
     const name = gName.trim()
     if (!name) return
     const startAt = hmToToday(gStart) ?? Date.now()
-    addGirl(space!.id, { name, memberId: gMember || null, startAt })
+    addGirl(space!.id, { name, memberId: (gMember || defaultMemberId) || null, startAt })
     setGName('')
     setGStart(hm(Date.now()))
   }
@@ -197,8 +198,7 @@ export default function Room() {
             if (e.key === 'Enter') handleAddGirl()
           }}
         />
-        <select value={gMember} onChange={(e) => setGMember(e.target.value)}>
-          <option value="">멤버</option>
+        <select value={gMember || defaultMemberId} onChange={(e) => setGMember(e.target.value)}>
           {members.map((m) => (
             <option key={m.id} value={m.id}>
               {m.name}

@@ -1,68 +1,91 @@
 import { useStore } from '../store'
-import { won } from '../lib/format'
 
 export default function Hostess() {
   const { spaces, settings, girlsIn, girlAmount } = useStore()
 
+  const members = settings.members ?? []
+  // 회사를 맨 앞으로 (나머지는 등록 순서 유지)
+  const ordered = [...members].sort((a, b) => (a.name === '회사' ? 0 : 1) - (b.name === '회사' ? 0 : 1))
+  // 멤버 미지정/모르는 멤버 → 회사(없으면 첫 멤버)로 귀속
+  const defaultId = members.find((m) => m.name === '회사')?.id ?? members[0]?.id ?? null
+  const effId = (mid: string | null) => (mid && members.some((m) => m.id === mid) ? mid : defaultId)
+
+  // 1개 = 블록금액 × 2 (예: 6만 × 2 = 12만). 6만 = 0.5개.
+  const perTC = 2 * (settings.tcBlockAmount || 60000)
+  const gae = (amount: number): string => {
+    const c = amount / perTC
+    const s = Number.isInteger(c) ? String(c) : String(Math.round(c * 10) / 10)
+    return `${s}개`
+  }
+
   const allGirls = spaces.flatMap((s) =>
-    girlsIn(s).map((g) => ({ ...g, spaceLabel: s.label, amount: girlAmount(g) })),
+    girlsIn(s).map((g) => ({
+      name: g.name,
+      amount: girlAmount(g),
+      eff: effId(g.memberId),
+      room: s.label,
+    })),
   )
   const grand = allGirls.reduce((s, g) => s + g.amount, 0)
 
-  const members = settings.members ?? []
-  const known = new Set(members.map((m) => m.id))
-  const groups = members.map((m) => ({
-    id: m.id,
-    name: m.name,
-    color: m.color,
-    girls: allGirls.filter((g) => g.memberId === m.id),
-  }))
-  const unassigned = allGirls.filter((g) => g.memberId == null || !known.has(g.memberId))
-  if (unassigned.length) groups.push({ id: '', name: '무소속', color: '', girls: unassigned })
+  // 멤버별 → 같은 이름끼리 합침
+  type Row = { name: string; amount: number; rooms: Set<string> }
+  const groupByName = (list: typeof allGirls) => {
+    const map = new Map<string, Row>()
+    for (const g of list) {
+      const r = map.get(g.name)
+      if (r) {
+        r.amount += g.amount
+        r.rooms.add(g.room)
+      } else {
+        map.set(g.name, { name: g.name, amount: g.amount, rooms: new Set([g.room]) })
+      }
+    }
+    return [...map.values()].sort((a, b) => b.amount - a.amount)
+  }
 
-  const nameMap = new Map<string, number>()
-  allGirls.forEach((g) => nameMap.set(g.name, (nameMap.get(g.name) || 0) + g.amount))
-  const nameRows = [...nameMap.entries()].sort((a, b) => b[1] - a[1])
+  const nameRows = groupByName(allGirls)
 
   return (
     <div>
       <div className="page-head">
         <h1>아가씨 집계</h1>
       </div>
-      <p className="muted summary">개점 후 현재까지 · 아가씨 {allGirls.length}명</p>
+      <p className="muted summary">개점 후 현재까지 · 6만원 = 0.5개 기준</p>
 
       <div className="summary-card">
         <div className="summary-card__label">전체 TC 합계</div>
-        <div className="summary-card__big">{won(grand)}원</div>
+        <div className="summary-card__big">{gae(grand)}</div>
       </div>
 
       <h2 className="section-title">멤버별</h2>
-      {groups.length === 0 || allGirls.length === 0 ? (
-        <p className="muted">아직 아가씨가 없어요. 방에서 추가하세요.</p>
+      {members.length === 0 ? (
+        <p className="muted">‘설정 › 멤버’에서 멤버를 먼저 등록하세요.</p>
       ) : (
-        groups.map((grp) => {
-          const total = grp.girls.reduce((s, g) => s + g.amount, 0)
+        ordered.map((m) => {
+          const rows = groupByName(allGirls.filter((g) => g.eff === m.id))
+          const total = rows.reduce((s, r) => s + r.amount, 0)
           return (
-            <div className="member-block" key={grp.id || 'none'}>
+            <div className="member-block" key={m.id}>
               <div className="member-head">
                 <span
                   className="dot"
                   style={{
-                    background: grp.color || 'transparent',
-                    border: grp.color ? 'none' : '1.5px solid var(--border)',
+                    background: m.color || 'transparent',
+                    border: m.color ? 'none' : '1.5px solid var(--border)',
                   }}
                 />
-                <span className="member-name">{grp.name}</span>
-                <span className="muted">({grp.girls.length}명)</span>
-                <span className="member-total">{won(total)}원</span>
+                <span className="member-name">{m.name}</span>
+                <span className="muted">({rows.length}명)</span>
+                <span className="member-total">{gae(total)}</span>
               </div>
-              {grp.girls.length > 0 && (
+              {rows.length > 0 && (
                 <div className="member-girls">
-                  {grp.girls.map((g) => (
-                    <div className="member-girl" key={g.id}>
-                      <span>{g.name}</span>
-                      <span className="muted">{g.spaceLabel}</span>
-                      <span className="member-girl__amt">{won(g.amount)}원</span>
+                  {rows.map((r) => (
+                    <div className="member-girl" key={r.name}>
+                      <span>{r.name}</span>
+                      <span className="muted">{[...r.rooms].join(', ')}</span>
+                      <span className="member-girl__amt">{gae(r.amount)}</span>
                     </div>
                   ))}
                 </div>
@@ -76,10 +99,10 @@ export default function Hostess() {
         <>
           <h2 className="section-title">아가씨별 합계</h2>
           <div className="name-list">
-            {nameRows.map(([name, amt]) => (
-              <div className="name-row" key={name}>
-                <span className="name-row__name">{name}</span>
-                <span className="name-row__amt">{won(amt)}원</span>
+            {nameRows.map((r) => (
+              <div className="name-row" key={r.name}>
+                <span className="name-row__name">{r.name}</span>
+                <span className="name-row__amt">{gae(r.amount)}</span>
               </div>
             ))}
           </div>
