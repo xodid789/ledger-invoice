@@ -1137,3 +1137,34 @@ select {
   color: var(--primary);
   box-shadow: inset 0 0 0 1px var(--primary);
 }
+.color-sum {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin: 6px 0 10px;
+}
+@media (min-width: 560px) {
+  .color-sum {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+.color-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+}
+.color-card__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+  font-size: 14px;
+}
+.color-card__big {
+  margin-top: 4px;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--primary);
+}

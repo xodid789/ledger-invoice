@@ -3,17 +3,19 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store'
 import { won } from '../lib/format'
 
-const PALETTE: { name: string; value: string }[] = [
-  { name: '무색', value: '' },
-  { name: '분홍', value: '#f06595' },
-  { name: '하늘', value: '#4dabf7' },
-  { name: '연두', value: '#51cf66' },
-  { name: '노랑', value: '#fab005' },
-  { name: '보라', value: '#9775fa' },
-  { name: '주황', value: '#ff922b' },
-  { name: '빨강', value: '#fa5252' },
-  { name: '청록', value: '#20c997' },
-]
+// 이름으로 색을 고정 지정 (정해준 규칙). 그 외 이름은 순서대로 자동.
+const NAME_COLORS: Record<string, string> = {
+  회사: '', // 무색
+  청락: '#f06595', // 분홍
+  승수: '#228be6', // 파랑
+  성일: '#40c057', // 초록
+}
+const AUTO_COLORS = ['#f06595', '#228be6', '#40c057', '#fab005', '#9775fa', '#ff922b', '#fa5252', '#20c997']
+function nextColor(name: string, members: { color: string }[]): string {
+  if (name in NAME_COLORS) return NAME_COLORS[name]
+  const used = new Set(members.map((m) => m.color).filter(Boolean))
+  return AUTO_COLORS.find((c) => !used.has(c)) ?? AUTO_COLORS[members.length % AUTO_COLORS.length]
+}
 
 export default function MenuSettings() {
   const navigate = useNavigate()
@@ -23,7 +25,6 @@ export default function MenuSettings() {
   const [newAbbr, setNewAbbr] = useState('')
   const [newPrice, setNewPrice] = useState('')
   const [mName, setMName] = useState('')
-  const [mColor, setMColor] = useState('')
 
   const members = settings.members ?? []
 
@@ -37,11 +38,10 @@ export default function MenuSettings() {
     }
   }
   function addMemberItem() {
-    if (mName.trim()) {
-      addMember(mName.trim(), mColor)
-      setMName('')
-      setMColor('')
-    }
+    const name = mName.trim()
+    if (!name) return
+    addMember(name, nextColor(name, members))
+    setMName('')
   }
 
   return (
@@ -96,25 +96,9 @@ export default function MenuSettings() {
           + 추가
         </button>
       </div>
-      <div className="swatches">
-        {PALETTE.map((c) => (
-          <button
-            key={c.value || 'none'}
-            className={`swatch ${mColor === c.value ? 'swatch--on' : ''}`}
-            onClick={() => setMColor(c.value)}
-            type="button"
-          >
-            <span
-              className="dot"
-              style={{
-                background: c.value || 'transparent',
-                border: c.value ? 'none' : '1.5px solid var(--border)',
-              }}
-            />
-            {c.name}
-          </button>
-        ))}
-      </div>
+      <p className="muted" style={{ fontSize: 12 }}>
+        색은 이름에 맞춰 자동 지정돼요 (회사=무색, 청락=분홍, 승수=파랑, 성일=초록, 그 외는 순서대로).
+      </p>
 
       <h2 className="section-title">TC 단가 (아가씨 타임)</h2>
       <div className="field--row-2">

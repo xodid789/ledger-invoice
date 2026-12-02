@@ -66,6 +66,35 @@ export default function Hostess() {
         </div>
       </button>
 
+      {members.length > 0 && (
+        <div className="color-sum">
+          {ordered.map((m) => {
+            const rows = personRows.filter((r) => r.eff === m.id)
+            const total = rows.reduce((s, r) => s + r.amount, 0)
+            return (
+              <div
+                className="color-card"
+                key={m.id}
+                style={{ borderTopColor: m.color || 'var(--border)' }}
+              >
+                <div className="color-card__head">
+                  <span
+                    className="dot"
+                    style={{
+                      background: m.color || 'transparent',
+                      border: m.color ? 'none' : '1.5px solid var(--border)',
+                    }}
+                  />
+                  {m.name}
+                  <span className="muted">({rows.length})</span>
+                </div>
+                <div className="color-card__big">{gae(total)}</div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+
       {openPersons && (
         <>
           <h2 className="section-title">아가씨별</h2>
