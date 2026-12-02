@@ -5,8 +5,13 @@ import { won } from '../lib/format'
 export default function Hostess() {
   const { spaces, members, settings, girlsIn, girlAmount } = useStore()
   const [openPersons, setOpenPersons] = useState(false)
-  // 회사를 맨 앞으로 (나머지는 등록 순서 유지)
-  const ordered = [...members].sort((a, b) => (a.name === '회사' ? 0 : 1) - (b.name === '회사' ? 0 : 1))
+  // 표시 순서: 회사 → 청락 → 승수 → 성일 → 그 외
+  const MEMBER_ORDER = ['회사', '청락', '승수', '성일']
+  const rank = (name: string) => {
+    const i = MEMBER_ORDER.indexOf(name)
+    return i < 0 ? MEMBER_ORDER.length : i
+  }
+  const ordered = [...members].sort((a, b) => rank(a.name) - rank(b.name))
   // 멤버 미지정/모르는 멤버 → 회사(없으면 첫 멤버)로 귀속
   const defaultId = members.find((m) => m.name === '회사')?.id ?? members[0]?.id ?? null
   const effId = (mid: string | null) => (mid && members.some((m) => m.id === mid) ? mid : defaultId)
