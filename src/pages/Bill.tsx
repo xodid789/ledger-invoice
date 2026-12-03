@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useStore } from '../store'
 import { formatDate, todayStr, won } from '../lib/format'
@@ -5,6 +6,7 @@ import { formatDate, todayStr, won } from '../lib/format'
 export default function Bill() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const billRef = useRef<HTMLDivElement>(null)
   const { spaces, settings, girlsIn, girlAmount, memberColor, tcTotal, roomFee, spaceTotal } =
     useStore()
   const space = spaces.find((s) => s.id === id)
@@ -28,6 +30,42 @@ export default function Bill() {
     .reduce((s, e) => s + (Number(e.amount) || 0), 0)
   const serviceExpenses = expensesArr.filter((e) => e.kind === 'service')
 
+  async function saveImage() {
+    const el = billRef.current
+    if (!el) return
+    try {
+      if (document.fonts && document.fonts.ready) await document.fonts.ready
+      const { default: html2canvas } = await import('html2canvas')
+      const canvas = await html2canvas(el, {
+        scale: 2,
+        backgroundColor: '#fcfaf5',
+        useCORS: true,
+      })
+      const blob: Blob | null = await new Promise((res) => canvas.toBlob(res, 'image/png'))
+      if (!blob) return
+      const fileName = `계산서_${space!.label}_${todayStr()}.png`
+      const file = new File([blob], fileName, { type: 'image/png' })
+      const nav = navigator as Navigator & { canShare?: (d: unknown) => boolean }
+      if (nav.canShare && nav.canShare({ files: [file] })) {
+        try {
+          await nav.share({ files: [file], title: '계산서' } as ShareData)
+          return
+        } catch {
+          /* 공유 취소 시 다운로드로 */
+        }
+      }
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = fileName
+      a.click()
+      setTimeout(() => URL.revokeObjectURL(url), 1500)
+    } catch (e) {
+      console.error('이미지 저장 실패', e)
+      alert('이미지 저장에 실패했어요. 다시 시도해 주세요.')
+    }
+  }
+
   return (
     <div>
       <div className="page-head no-print">
@@ -35,13 +73,16 @@ export default function Bill() {
           ← 돌아가기
         </button>
         <div className="spacer" />
+        <button className="btn btn-secondary" onClick={saveImage}>
+          갤러리 저장
+        </button>
         <button className="btn btn-primary" onClick={() => window.print()}>
-          인쇄 / PDF 저장
+          인쇄
         </button>
       </div>
 
       <div className="lux-wrap">
-        <div className="lux-bill">
+        <div className="lux-bill" ref={billRef}>
           <div className="lux-frame">
             <div className="lux-head">
               {settings.venueName && <div className="lux-venue">{settings.venueName}</div>}
