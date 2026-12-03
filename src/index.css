@@ -1333,6 +1333,87 @@ select {
   width: 17px;
   height: 17px;
 }
+
+/* 카드/현금 분할 (방 화면) */
+.pay-split {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.pay-btn-s {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--muted);
+}
+.pay-btn-s.on {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+.pay-pct {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  font-size: 14px;
+}
+.pay-pct input {
+  width: 62px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 8px;
+  font-size: 15px;
+  background: var(--surface);
+  text-align: center;
+}
+.pay-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.pay-preview > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+.pay-preview b {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+/* 계산서 카드/현금 분할 줄 */
+.lux-split {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 2px;
+}
+.lux-split-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 16px;
+}
+.lux-split-label {
+  flex: 0 0 auto;
+  font-weight: 800;
+  min-width: 16px;
+}
+.lux-split-row .lux-amt {
+  font-weight: 800;
+}
 .lux-qty em {
   font-style: normal;
   color: #a9823c;

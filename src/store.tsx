@@ -43,6 +43,7 @@ interface Store {
   // 공간(방) 동작
   setCustomer: (spaceId: string, name: string) => void
   setHeadcount: (spaceId: string, n: number) => void
+  setCardRatio: (spaceId: string, n: number) => void
   addOrder: (spaceId: string, menu: MenuItem) => void
   addCustomOrder: (spaceId: string, name: string, price: number) => void
   changeQty: (spaceId: string, orderId: string, delta: number) => void
@@ -229,6 +230,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     void storage.updateSpace(spaceId, { headcount: v })
   }
 
+  const setCardRatio = (spaceId: string, n: number) => {
+    const v = Math.max(0, Math.min(100, Math.round(n || 0)))
+    setSpaces((prev) => prev.map((s) => (s.id === spaceId ? { ...s, cardRatio: v } : s)))
+    void storage.updateSpace(spaceId, { cardRatio: v })
+  }
+
   const addOrder = (spaceId: string, m: MenuItem) => {
     const s = spaces.find((x) => x.id === spaceId)
     if (!s) return
@@ -339,7 +346,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setSpaces((prev) =>
       prev.map((s) =>
         s.id === spaceId
-          ? { ...s, customer: '', orders: [], tcLog: [], drinkLog: [], girls: [], expenses: [], headcount: 0, service3plus1: false, openedAt: null }
+          ? { ...s, customer: '', orders: [], tcLog: [], drinkLog: [], girls: [], expenses: [], headcount: 0, service3plus1: false, cardRatio: 0, openedAt: null }
           : s,
       ),
     )
@@ -349,6 +356,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     void storage.updateSpace(spaceId, { expenses: [] })
     void storage.updateSpace(spaceId, { headcount: 0 })
     void storage.updateSpace(spaceId, { service3plus1: false })
+    void storage.updateSpace(spaceId, { cardRatio: 0 })
   }
 
   // --- 아가씨 ---
@@ -488,6 +496,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         expenses: [],
         headcount: 0,
         service3plus1: false,
+        cardRatio: 0,
         openedAt: null,
       })),
     )
@@ -498,6 +507,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       void storage.updateSpace(s.id, { expenses: [] })
       void storage.updateSpace(s.id, { headcount: 0 })
       void storage.updateSpace(s.id, { service3plus1: false })
+      void storage.updateSpace(s.id, { cardRatio: 0 })
     })
     const s = { ...settings, venueOpenedAt: null }
     setSettings(s)
@@ -528,6 +538,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         expense: expenseTotal(space),
         tc: tcTotal(space),
         total,
+        cardRatio: space.cardRatio || 0,
       }
       setBills((prev) => [rec, ...prev])
       void storage.insertBill(rec)
@@ -562,6 +573,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     memberColor,
     setCustomer,
     setHeadcount,
+    setCardRatio,
     addOrder,
     addCustomOrder,
     changeQty,

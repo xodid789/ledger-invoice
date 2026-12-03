@@ -99,6 +99,7 @@ export default function History() {
               rt={open.rt}
               girls={open.girls}
               total={open.total}
+              cardRatio={open.cardRatio || 0}
             />
           </div>
         </div>

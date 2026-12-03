@@ -1,5 +1,6 @@
 import { forwardRef } from 'react'
 import { formatDate, won } from '../lib/format'
+import { splitPayment } from '../lib/payment'
 import type { BillGirl, Expense, OrderItem } from '../types'
 
 interface Props {
@@ -12,14 +13,16 @@ interface Props {
   rt: number
   girls: BillGirl[]
   total: number
+  cardRatio: number
 }
 
 const LuxBill = forwardRef<HTMLDivElement, Props>(function LuxBill(
-  { venueName, label, customer, day, orders, expenses, rt, girls, total },
+  { venueName, label, customer, day, orders, expenses, rt, girls, total, cardRatio },
   ref,
 ) {
   const isSiyoung = (customer || '').includes('시영')
   const svName = isSiyoung ? '시영 ' : ''
+  const split = splitPayment(total, cardRatio, customer)
 
   // TC: 이름+멤버 기준으로 합침 (멤버 다르면 동명도 분리)
   const tcMap = new Map<string, { name: string; color: string; amount: number }>()
@@ -134,6 +137,23 @@ const LuxBill = forwardRef<HTMLDivElement, Props>(function LuxBill(
             <span className="lux-total-label">합계</span>
             <span className="lux-total-amt">₩ {won(total)}</span>
           </div>
+
+          {cardRatio > 0 && (
+            <div className="lux-split">
+              {split.cashAmount > 0 && (
+                <div className="lux-split-row">
+                  <span className="lux-split-label">₩</span>
+                  <span className="lux-lead" />
+                  <span className="lux-amt">{won(split.cashAmount)}</span>
+                </div>
+              )}
+              <div className="lux-split-row lux-split-row--card">
+                <span className="lux-split-label">카</span>
+                <span className="lux-lead" />
+                <span className="lux-amt">{won(split.cardAmount)}</span>
+              </div>
+            </div>
+          )}
 
           <div className="lux-thanks">THANK YOU</div>
         </div>

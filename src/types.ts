@@ -61,6 +61,7 @@ export interface Space {
   expenses: Expense[] // 지출(배달·심부름 등)
   headcount: number // 손님 인원수 (RT 계산용)
   service3plus1: boolean // 3+1 서비스 적용 여부
+  cardRatio: number // 카드 결제 비율(%) 0~100
   openedAt: number | null // 첫 주문/입장 시각, null이면 빈 곳
 }
 
@@ -102,6 +103,7 @@ export interface BillRecord {
   expense: number
   tc: number
   total: number
+  cardRatio: number
 }
 
 export interface ClosureRoom {

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useStore } from '../store'
 import { won } from '../lib/format'
+import { cardRate, splitPayment } from '../lib/payment'
 import type { Girl } from '../types'
 
 function hm(ms: number): string {
@@ -39,6 +40,7 @@ export default function Room() {
     memberColor,
     setCustomer,
     setHeadcount,
+    setCardRatio,
     addOrder,
     addCustomOrder,
     changeQty,
@@ -444,6 +446,58 @@ export default function Room() {
       <p className="muted" style={{ fontSize: 12 }}>
         현재 시각 {hm(now)} · 금액은 {settings.tcBlockMinutes || 30}분마다 {won(settings.tcBlockAmount || 60000)}원씩 오릅니다.
       </p>
+
+      <h2 className="section-title">카드 / 현금</h2>
+      <div className="pay-split">
+        <button
+          className={`pay-btn-s ${(space.cardRatio || 0) === 0 ? 'on' : ''}`}
+          onClick={() => setCardRatio(space.id, 0)}
+        >
+          현금 전액
+        </button>
+        <button
+          className={`pay-btn-s ${(space.cardRatio || 0) === 50 ? 'on' : ''}`}
+          onClick={() => setCardRatio(space.id, 50)}
+        >
+          반반
+        </button>
+        <button
+          className={`pay-btn-s ${(space.cardRatio || 0) === 100 ? 'on' : ''}`}
+          onClick={() => setCardRatio(space.id, 100)}
+        >
+          카드 전액
+        </button>
+        <label className="pay-pct">
+          카드{' '}
+          <input
+            type="number"
+            inputMode="numeric"
+            min={0}
+            max={100}
+            value={space.cardRatio || 0}
+            onChange={(e) => setCardRatio(space.id, Number(e.target.value) || 0)}
+          />
+          %
+        </label>
+      </div>
+      {(space.cardRatio || 0) > 0 &&
+        (() => {
+          const sp = splitPayment(spaceTotal(space), space.cardRatio || 0, space.customer)
+          return (
+            <div className="pay-preview">
+              {sp.cashAmount > 0 && (
+                <div>
+                  <span className="muted">₩ 현금</span>
+                  <b>{won(sp.cashAmount)}원</b>
+                </div>
+              )}
+              <div>
+                <span className="muted">카 카드 (+{Math.round(cardRate(space.customer) * 100)}%)</span>
+                <b>{won(sp.cardAmount)}원</b>
+              </div>
+            </div>
+          )
+        })()}
 
       <div className="room-foot">
         <div className="room-sums">

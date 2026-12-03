@@ -49,6 +49,7 @@ export default function Bill() {
         rt={roomFee(space)}
         girls={girls}
         total={spaceTotal(space)}
+        cardRatio={space.cardRatio || 0}
       />
     </div>
   )

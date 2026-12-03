@@ -45,6 +45,7 @@ interface SpaceRow {
   expenses: Expense[] | null
   headcount: number | null
   service_3plus1: boolean | null
+  card_ratio: number | null
   opened_at: number | null
 }
 const fromSpaceRow = (r: SpaceRow): Space => ({
@@ -59,6 +60,7 @@ const fromSpaceRow = (r: SpaceRow): Space => ({
   expenses: r.expenses ?? [],
   headcount: r.headcount ?? 0,
   service3plus1: r.service_3plus1 ?? false,
+  cardRatio: r.card_ratio ?? 0,
   openedAt: r.opened_at,
 })
 const toSpaceRow = (p: Partial<Space>): Record<string, unknown> => {
@@ -73,6 +75,7 @@ const toSpaceRow = (p: Partial<Space>): Record<string, unknown> => {
   if (p.expenses !== undefined) row.expenses = p.expenses
   if (p.headcount !== undefined) row.headcount = p.headcount
   if (p.service3plus1 !== undefined) row.service_3plus1 = p.service3plus1
+  if (p.cardRatio !== undefined) row.card_ratio = p.cardRatio
   if (p.openedAt !== undefined) row.opened_at = p.openedAt
   return row
 }
