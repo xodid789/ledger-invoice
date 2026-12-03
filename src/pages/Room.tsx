@@ -45,7 +45,7 @@ export default function Room() {
     toggleService,
     applyAutoService,
     setItemService,
-    clearSpace,
+    saveBill,
     addGirl,
     updateGirl,
     removeGirl,
@@ -69,8 +69,8 @@ export default function Room() {
   const girls = girlsIn(space)
 
   function handleClose() {
-    if (confirm(`${space!.label} 마감하고 비울까요? (기록이 모두 지워집니다)`)) {
-      clearSpace(space!.id)
+    if (confirm(`${space!.label} 계산 완료하고 내역에 저장할까요?`)) {
+      saveBill(space!)
       navigate('/')
     }
   }
@@ -136,7 +136,7 @@ export default function Room() {
         <h1>{space.label}</h1>
         <div className="spacer" />
         <button className="btn btn-danger" onClick={handleClose}>
-          마감
+          계산 완료
         </button>
       </div>
 

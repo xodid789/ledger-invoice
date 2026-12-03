@@ -81,6 +81,29 @@ export interface MenuItem {
   price: number
 }
 
+// 저장된 계산서 1장 (방 마감 시 스냅샷) — 라이브 데이터가 지워져도 그대로 보인다.
+export interface BillGirl {
+  name: string
+  memberId: string | null
+  color: string
+  amount: number
+}
+export interface BillRecord {
+  id: string
+  day: string
+  closedAt: number
+  label: string
+  customer: string
+  orders: OrderItem[]
+  expenses: Expense[]
+  girls: BillGirl[]
+  rt: number
+  drink: number
+  expense: number
+  tc: number
+  total: number
+}
+
 export interface ClosureRoom {
   label: string
   customer: string

@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { ClosureRecord, Expense, Girl, Member, MenuItem, OrderItem, Settings, Space } from './types'
+import type { BillGirl, BillRecord, ClosureRecord, Expense, Girl, Member, MenuItem, OrderItem, Settings, Space } from './types'
 import { defaultSettings, newId, storage } from './storage'
+import { todayStr } from './lib/format'
 
 // 3+1: 싼 술부터 freeCount 병을 서비스(무료)로 표시
 function autoFreeOrders(orders: OrderItem[], freeCount: number): OrderItem[] {
@@ -70,6 +71,9 @@ interface Store {
   openVenue: () => void
   closeVenue: () => void
   closures: ClosureRecord[]
+  bills: BillRecord[]
+  saveBill: (space: Space) => void
+  deleteBill: (id: string) => void
 }
 
 const Ctx = createContext<Store | null>(null)
@@ -87,6 +91,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [members, setMembers] = useState<Member[]>([])
   const [settings, setSettings] = useState<Settings>(defaultSettings)
   const [closures, setClosures] = useState<ClosureRecord[]>([])
+  const [bills, setBills] = useState<BillRecord[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -101,6 +106,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       storage.fetchMembers().then(setMembers),
       storage.fetchSettings().then(setSettings),
       storage.fetchClosures().then(setClosures),
+      storage.fetchBills().then(setBills),
     ])
       .catch((e) => console.error('초기 로드 실패', e))
       .finally(() => setLoading(false))
@@ -142,6 +148,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           : prev.some((m) => m.id === row.id)
             ? prev.map((m) => (m.id === row.id ? row : m))
             : [...prev, row],
+      ),
+    )
+    return unsub
+  }, [])
+
+  useEffect(() => {
+    const unsub = storage.subscribeBills((rec, kind) =>
+      setBills((prev) =>
+        kind === 'delete'
+          ? prev.filter((b) => b.id !== rec.id)
+          : prev.some((b) => b.id === rec.id)
+            ? prev.map((b) => (b.id === rec.id ? (rec as BillRecord) : b))
+            : [rec as BillRecord, ...prev],
       ),
     )
     return unsub
@@ -485,6 +504,41 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     void storage.updateSettings(s)
   }
 
+  // 방 마감 시 계산서 스냅샷 저장 후 방 비우기
+  const saveBill = (space: Space) => {
+    const total = spaceTotal(space)
+    if (total > 0 || isOccupied(space)) {
+      const girls: BillGirl[] = girlsIn(space).map((g) => ({
+        name: g.name,
+        memberId: g.memberId,
+        color: memberColor(g.memberId),
+        amount: girlAmount(g),
+      }))
+      const rec: BillRecord = {
+        id: newId(),
+        day: todayStr(),
+        closedAt: Date.now(),
+        label: space.label,
+        customer: space.customer,
+        orders: space.orders,
+        expenses: space.expenses ?? [],
+        girls,
+        rt: roomFee(space),
+        drink: drinkTotal(space),
+        expense: expenseTotal(space),
+        tc: tcTotal(space),
+        total,
+      }
+      setBills((prev) => [rec, ...prev])
+      void storage.insertBill(rec)
+    }
+    clearSpace(space.id)
+  }
+  const deleteBill = (id: string) => {
+    setBills((prev) => prev.filter((b) => b.id !== id))
+    void storage.deleteBill(id)
+  }
+
   const value: Store = {
     now,
     spaces,
@@ -529,6 +583,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     openVenue,
     closeVenue,
     closures,
+    bills,
+    saveBill,
+    deleteBill,
   }
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

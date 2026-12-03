@@ -1,5 +1,5 @@
 import { supabase } from './lib/supabase'
-import type { ClosureRecord, ClosureRoom, DrinkLog, Expense, Girl, Hostess, Member, MenuItem, OrderItem, Settings, Space, TcRecord } from './types'
+import type { BillRecord, ClosureRecord, ClosureRoom, DrinkLog, Expense, Girl, Hostess, Member, MenuItem, OrderItem, Settings, Space, TcRecord } from './types'
 
 // 2단계: Supabase(Postgres + Realtime)로 데이터를 공유한다.
 // 화면 코드(store.tsx)는 storage의 fetch/update/subscribe만 사용한다.
@@ -338,8 +338,48 @@ function subscribeMembers(onChange: (row: Member, kind: ChangeKind) => void): Un
   return () => void supabase.removeChannel(channel)
 }
 
+// --- 저장된 계산서 (bills) ---
+async function fetchBills(): Promise<BillRecord[]> {
+  const { data, error } = await supabase
+    .from('bills')
+    .select('*')
+    .order('closed_at', { ascending: false })
+    .limit(1000)
+  if (error) throw error
+  return (data ?? []).map((r: { data: BillRecord }) => r.data)
+}
+async function insertBill(b: BillRecord): Promise<void> {
+  const { error } = await supabase
+    .from('bills')
+    .insert({ id: b.id, day: b.day, closed_at: b.closedAt, data: b })
+  if (error) console.error('insertBill', error)
+}
+async function deleteBill(id: string): Promise<void> {
+  const { error } = await supabase.from('bills').delete().eq('id', id)
+  if (error) console.error('deleteBill', error)
+}
+function subscribeBills(
+  onChange: (rec: BillRecord | { id: string }, kind: ChangeKind) => void,
+): Unsubscribe {
+  const channel = supabase
+    .channel('bills-realtime')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'bills' }, (payload) => {
+      if (payload.eventType === 'DELETE') {
+        onChange({ id: (payload.old as { id: string }).id }, 'delete')
+      } else {
+        onChange((payload.new as { data: BillRecord }).data, 'upsert')
+      }
+    })
+    .subscribe()
+  return () => void supabase.removeChannel(channel)
+}
+
 export const storage = {
   fetchSpaces,
+  fetchBills,
+  insertBill,
+  deleteBill,
+  subscribeBills,
   fetchHostesses,
   fetchMenu,
   fetchSettings,
