@@ -1394,17 +1394,19 @@ select {
 
 /* 계산서 카드/현금 분할 줄 */
 .lux-split {
-  margin-top: 12px;
+  margin-top: 10px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding-top: 2px;
+  gap: 8px;
 }
 .lux-split-row {
   display: flex;
-  align-items: baseline;
-  gap: 6px;
+  align-items: center;
+  gap: 8px;
   font-size: 16px;
+  padding: 11px 16px;
+  border-radius: 9px;
+  background: #efe7d4;
 }
 .lux-split-label {
   flex: 0 0 auto;
@@ -1413,6 +1415,9 @@ select {
 }
 .lux-split-row .lux-amt {
   font-weight: 800;
+}
+.lux-split-row--card .lux-amt {
+  color: #a9823c;
 }
 .lux-qty em {
   font-style: normal;
