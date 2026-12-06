@@ -14,6 +14,7 @@ export interface ImportEntry {
   headcount?: number
   orders: { menuId: string; name: string; price: number; qty: number }[]
   girls: { name: string; memberId: string | null; startAt: number; extended?: boolean }[]
+  expenses?: { name: string; amount: number; kind: 'normal' | 'direct' | 'service' }[]
 }
 
 // 웨이터 일당 마감(정산) 기록 — 하루 1건

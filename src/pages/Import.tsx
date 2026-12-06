@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store'
-import { parseReport, toRecentPast } from '../lib/parseReport'
+import { parseReport, parseExpenseReport, toRecentPast } from '../lib/parseReport'
 import type { ImportEntry } from '../types'
 
 function hm(ms: number) {
@@ -14,10 +14,12 @@ function hmToMs(s: string, fallback: number) {
   return toRecentPast(Number(m[1]), Number(m[2]))
 }
 
+type Mode = 'order' | 'expense'
+
 interface PDrink {
   abbr: string
   qty: number
-  menuId: string // '' = 미지정
+  menuId: string
 }
 interface PGirl {
   name: string
@@ -28,19 +30,30 @@ interface PGirl {
 interface PRoom {
   key: string
   roomLabel: string
-  spaceId: string // '' = 매칭 안됨
+  spaceId: string
   customer: string
   headcount: number
   drinks: PDrink[]
   girls: PGirl[]
+}
+interface PExp {
+  key: string
+  roomLabel: string
+  spaceId: string
+  customer: string
+  man: number // 만원
+  memo: string
+  kind: 'normal' | 'direct' | 'service'
 }
 
 export default function Import() {
   const navigate = useNavigate()
   const { spaces, menu, members, applyImport } = useStore()
 
+  const [mode, setMode] = useState<Mode>('order')
   const [text, setText] = useState('')
   const [rooms, setRooms] = useState<PRoom[]>([])
+  const [exps, setExps] = useState<PExp[]>([])
   const [parsed, setParsed] = useState(false)
   const [ocrBusy, setOcrBusy] = useState(false)
 
@@ -54,23 +67,42 @@ export default function Import() {
     return byName?.id ?? ''
   }
 
+  const switchMode = (m: Mode) => {
+    setMode(m)
+    setParsed(false)
+    setRooms([])
+    setExps([])
+  }
+
   const analyze = () => {
-    const parsedRooms = parseReport(text)
-    const next: PRoom[] = parsedRooms.map((r, i) => ({
-      key: `${r.room}-${i}`,
-      roomLabel: r.room,
-      spaceId: matchSpace(r.room),
-      customer: r.customer,
-      headcount: r.headcount,
-      drinks: r.drinks.map((d) => ({ abbr: d.abbr, qty: d.qty, menuId: matchMenu(d.abbr) })),
-      girls: r.girls.map((g) => ({
-        name: g.name,
-        startAt: toRecentPast(g.h, g.m),
-        memberId: null,
-        extended: g.extended,
-      })),
-    }))
-    setRooms(next)
+    if (mode === 'order') {
+      const next: PRoom[] = parseReport(text).map((r, i) => ({
+        key: `${r.room}-${i}`,
+        roomLabel: r.room,
+        spaceId: matchSpace(r.room),
+        customer: r.customer,
+        headcount: r.headcount,
+        drinks: r.drinks.map((d) => ({ abbr: d.abbr, qty: d.qty, menuId: matchMenu(d.abbr) })),
+        girls: r.girls.map((g) => ({
+          name: g.name,
+          startAt: toRecentPast(g.h, g.m),
+          memberId: null,
+          extended: g.extended,
+        })),
+      }))
+      setRooms(next)
+    } else {
+      const next: PExp[] = parseExpenseReport(text).map((r, i) => ({
+        key: `${r.room}-${i}`,
+        roomLabel: r.room,
+        spaceId: matchSpace(r.room),
+        customer: r.customer,
+        man: r.amount,
+        memo: r.memo,
+        kind: 'normal',
+      }))
+      setExps(next)
+    }
     setParsed(true)
   }
 
@@ -91,31 +123,27 @@ export default function Import() {
 
   // 편집 헬퍼
   const patchRoom = (key: string, patch: Partial<PRoom>) =>
-    setRooms((prev) => prev.map((r) => (r.key === key ? { ...r, ...patch } : r)))
+    setRooms((p) => p.map((r) => (r.key === key ? { ...r, ...patch } : r)))
   const patchDrink = (key: string, i: number, patch: Partial<PDrink>) =>
-    setRooms((prev) =>
-      prev.map((r) =>
-        r.key === key
-          ? { ...r, drinks: r.drinks.map((d, j) => (j === i ? { ...d, ...patch } : d)) }
-          : r,
+    setRooms((p) =>
+      p.map((r) =>
+        r.key === key ? { ...r, drinks: r.drinks.map((d, j) => (j === i ? { ...d, ...patch } : d)) } : r,
       ),
     )
   const patchGirl = (key: string, i: number, patch: Partial<PGirl>) =>
-    setRooms((prev) =>
-      prev.map((r) =>
-        r.key === key
-          ? { ...r, girls: r.girls.map((g, j) => (j === i ? { ...g, ...patch } : g)) }
-          : r,
+    setRooms((p) =>
+      p.map((r) =>
+        r.key === key ? { ...r, girls: r.girls.map((g, j) => (j === i ? { ...g, ...patch } : g)) } : r,
       ),
     )
+  const patchExp = (key: string, patch: Partial<PExp>) =>
+    setExps((p) => p.map((r) => (r.key === key ? { ...r, ...patch } : r)))
 
-  const readyCount = rooms.filter((r) => r.spaceId).length
-  const unmatchedDrinks = rooms.reduce(
-    (s, r) => s + r.drinks.filter((d) => !d.menuId).length,
-    0,
-  )
+  const readyRooms = rooms.filter((r) => r.spaceId).length
+  const readyExps = exps.filter((r) => r.spaceId).length
+  const unmatchedDrinks = rooms.reduce((s, r) => s + r.drinks.filter((d) => !d.menuId).length, 0)
 
-  const apply = () => {
+  const applyOrder = () => {
     const entries: ImportEntry[] = rooms
       .filter((r) => r.spaceId)
       .map((r) => ({
@@ -135,12 +163,25 @@ export default function Import() {
           extended: g.extended,
         })),
       }))
-    if (entries.length === 0) {
-      alert('넣을 방이 없어요. 방 번호가 매칭됐는지 확인해주세요.')
-      return
-    }
+    if (entries.length === 0) return alert('넣을 방이 없어요. 방 번호 매칭을 확인해주세요.')
     applyImport(entries)
     alert(`${entries.length}개 방에 자동입력했어요.`)
+    navigate('/')
+  }
+
+  const applyExpense = () => {
+    const entries: ImportEntry[] = exps
+      .filter((r) => r.spaceId && r.man > 0)
+      .map((r) => ({
+        spaceId: r.spaceId,
+        customer: r.customer,
+        orders: [],
+        girls: [],
+        expenses: [{ name: r.memo || '지출', amount: r.man * 10000, kind: r.kind }],
+      }))
+    if (entries.length === 0) return alert('넣을 지출이 없어요. 방 번호·금액을 확인해주세요.')
+    applyImport(entries)
+    alert(`${entries.length}개 방에 지출을 넣었어요.`)
     navigate('/')
   }
 
@@ -154,15 +195,29 @@ export default function Import() {
         <h1 style={{ fontSize: 18, margin: 0 }}>자동입력</h1>
       </div>
 
+      <div className="imp-mode">
+        <button className={`imp-mode__b${mode === 'order' ? ' is-on' : ''}`} onClick={() => switchMode('order')}>
+          주문 (술·아가씨)
+        </button>
+        <button className={`imp-mode__b${mode === 'expense' ? ' is-on' : ''}`} onClick={() => switchMode('expense')}>
+          지출
+        </button>
+      </div>
+
       <p className="muted" style={{ fontSize: 13 }}>
-        카톡 글을 복사해 붙여넣거나, 캡쳐 사진을 올리면 방·손님·술·아가씨를 자동으로 채워요.
-        넣기 전에 아래에서 확인·수정할 수 있어요.
+        {mode === 'order'
+          ? '카톡 주문 글을 붙여넣거나 캡쳐를 올리면 방·손님·술·아가씨를 채워요.'
+          : '지출 글을 붙여넣거나 캡쳐를 올리면 방·손님·지출금액을 채워요. (금액은 만원 단위)'}
       </p>
 
       <textarea
         className="import-ta"
         value={text}
-        placeholder={'예)\n402 동건 2명 골12 3병\n소라 09 40 연\n다은 09 40 연\n\n501 다영 3명 골17 1병\n지수 10 40'}
+        placeholder={
+          mode === 'order'
+            ? '예)\n402 동건 2명 골12 3병\n소라 09 40 연\n\n501 다영 3명 골17 1병\n지수 10 40'
+            : '예)\n502 동건-6 꿀녹 숙취 담배 카프리 커피\n401 시영-2 꿀녹 아몬드\n503다영-2새콤 체인지'
+        }
         onChange={(e) => setText(e.target.value)}
         rows={8}
       />
@@ -187,31 +242,23 @@ export default function Import() {
         </button>
       </div>
 
-      {parsed && rooms.length === 0 && (
-        <p className="muted" style={{ marginTop: 16 }}>
-          인식된 방이 없어요. 양식(방번호 손님 N명 술약칭 N병)을 확인해주세요.
-        </p>
+      {/* === 주문 미리보기 === */}
+      {mode === 'order' && parsed && rooms.length === 0 && (
+        <p className="muted" style={{ marginTop: 16 }}>인식된 방이 없어요. 양식을 확인해주세요.</p>
       )}
-
-      {rooms.length > 0 && (
+      {mode === 'order' && rooms.length > 0 && (
         <>
           <div className="import-summary">
-            매칭된 방 <b>{readyCount}</b>/{rooms.length}개
+            매칭된 방 <b>{readyRooms}</b>/{rooms.length}개
             {unmatchedDrinks > 0 && <span className="warn"> · 미지정 술 {unmatchedDrinks}개</span>}
           </div>
-
           {rooms.map((r) => (
             <div className={`import-card${r.spaceId ? '' : ' is-bad'}`} key={r.key}>
               <div className="import-card__head">
-                <select
-                  value={r.spaceId}
-                  onChange={(e) => patchRoom(r.key, { spaceId: e.target.value })}
-                >
+                <select value={r.spaceId} onChange={(e) => patchRoom(r.key, { spaceId: e.target.value })}>
                   <option value="">⚠ 방 선택 ({r.roomLabel})</option>
                   {spaces.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.label}
-                    </option>
+                    <option key={s.id} value={s.id}>{s.label}</option>
                   ))}
                 </select>
                 <input
@@ -229,7 +276,6 @@ export default function Import() {
                   명
                 </span>
               </div>
-
               {r.drinks.length > 0 && (
                 <div className="import-sub">
                   {r.drinks.map((d, i) => (
@@ -241,9 +287,7 @@ export default function Import() {
                       >
                         <option value="">⚠ 술 선택 ({d.abbr})</option>
                         {menu.map((m) => (
-                          <option key={m.id} value={m.id}>
-                            {m.name}
-                          </option>
+                          <option key={m.id} value={m.id}>{m.name}</option>
                         ))}
                       </select>
                       <span className="imp-qty">×{d.qty}병</span>
@@ -251,7 +295,6 @@ export default function Import() {
                   ))}
                 </div>
               )}
-
               {r.girls.length > 0 && (
                 <div className="import-sub">
                   {r.girls.map((g, i) => (
@@ -262,23 +305,13 @@ export default function Import() {
                         value={hm(g.startAt)}
                         onChange={(e) => patchGirl(r.key, i, { startAt: hmToMs(e.target.value, g.startAt) })}
                       />
-                      <select
-                        value={g.memberId ?? ''}
-                        onChange={(e) =>
-                          patchGirl(r.key, i, { memberId: e.target.value || null })
-                        }
-                      >
+                      <select value={g.memberId ?? ''} onChange={(e) => patchGirl(r.key, i, { memberId: e.target.value || null })}>
                         <option value="">멤버-</option>
                         {members.map((m) => (
-                          <option key={m.id} value={m.id}>
-                            {m.name}
-                          </option>
+                          <option key={m.id} value={m.id}>{m.name}</option>
                         ))}
                       </select>
-                      <button
-                        className={`imp-ext${g.extended ? ' is-on' : ''}`}
-                        onClick={() => patchGirl(r.key, i, { extended: !g.extended })}
-                      >
+                      <button className={`imp-ext${g.extended ? ' is-on' : ''}`} onClick={() => patchGirl(r.key, i, { extended: !g.extended })}>
                         연장
                       </button>
                     </div>
@@ -287,15 +320,70 @@ export default function Import() {
               )}
             </div>
           ))}
-
           <div className="pay-actions">
-            <button className="btn btn-primary" style={{ flex: 1 }} onClick={apply}>
-              {readyCount}개 방에 넣기
+            <button className="btn btn-primary" style={{ flex: 1 }} onClick={applyOrder}>
+              {readyRooms}개 방에 넣기
             </button>
           </div>
-          <p className="muted" style={{ fontSize: 12 }}>
-            ※ 기존 방 내용에 <b>추가</b>로 들어가요(덮어쓰지 않음). 손님·인원은 값이 있으면 갱신.
-          </p>
+          <p className="muted" style={{ fontSize: 12 }}>※ 기존 방 내용에 추가로 들어가요(덮어쓰지 않음).</p>
+        </>
+      )}
+
+      {/* === 지출 미리보기 === */}
+      {mode === 'expense' && parsed && exps.length === 0 && (
+        <p className="muted" style={{ marginTop: 16 }}>인식된 지출이 없어요. 양식(방 손님-금액 품목)을 확인해주세요.</p>
+      )}
+      {mode === 'expense' && exps.length > 0 && (
+        <>
+          <div className="import-summary">매칭된 방 <b>{readyExps}</b>/{exps.length}개</div>
+          {exps.map((r) => (
+            <div className={`import-card${r.spaceId ? '' : ' is-bad'}`} key={r.key}>
+              <div className="import-card__head">
+                <select value={r.spaceId} onChange={(e) => patchExp(r.key, { spaceId: e.target.value })}>
+                  <option value="">⚠ 방 선택 ({r.roomLabel})</option>
+                  {spaces.map((s) => (
+                    <option key={s.id} value={s.id}>{s.label}</option>
+                  ))}
+                </select>
+                <input
+                  className="imp-cust"
+                  value={r.customer}
+                  placeholder="손님"
+                  onChange={(e) => patchExp(r.key, { customer: e.target.value })}
+                />
+                <span className="imp-hc">
+                  <input
+                    type="number"
+                    value={r.man || 0}
+                    onChange={(e) => patchExp(r.key, { man: Number(e.target.value) || 0 })}
+                  />
+                  만
+                </span>
+              </div>
+              <div className="import-sub">
+                <div className="imp-line">
+                  <input
+                    className="imp-cust"
+                    style={{ flex: 1 }}
+                    value={r.memo}
+                    placeholder="품목 메모"
+                    onChange={(e) => patchExp(r.key, { memo: e.target.value })}
+                  />
+                  <select value={r.kind} onChange={(e) => patchExp(r.key, { kind: e.target.value as PExp['kind'] })}>
+                    <option value="normal">일반</option>
+                    <option value="direct">직결</option>
+                    <option value="service">서비스</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          ))}
+          <div className="pay-actions">
+            <button className="btn btn-primary" style={{ flex: 1 }} onClick={applyExpense}>
+              {readyExps}개 방에 지출 넣기
+            </button>
+          </div>
+          <p className="muted" style={{ fontSize: 12 }}>※ 금액은 만원 단위. 기존 지출에 추가로 들어가요.</p>
         </>
       )}
     </div>

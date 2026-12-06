@@ -1849,3 +1849,25 @@ select {
   background: #f06595;
   color: #fff;
 }
+
+.imp-mode {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+.imp-mode__b {
+  flex: 1;
+  padding: 12px 0;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.imp-mode__b.is-on {
+  border-color: #228be6;
+  background: #228be6;
+  color: #fff;
+}

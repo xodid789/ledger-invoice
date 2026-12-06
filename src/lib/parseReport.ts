@@ -83,6 +83,36 @@ export function parseReport(text: string): ParsedRoom[] {
   return rooms
 }
 
+// 지출 양식 파서
+// "502 동건-6 꿀녹 숙취 담배 카프리 커피"
+//  → 방 502 / 손님 동건 / 금액 6(만원) / 품목메모 "꿀녹 숙취 담배 카프리 커피"
+// 붙어있어도 인식: "503다영-2새콤 체인지", "504 시영 -4덤배 커피", "403 -1담배 v"
+export interface ParsedExpense {
+  room: string
+  customer: string
+  amount: number // 숫자 그대로(만원 단위로 해석)
+  memo: string
+}
+
+const expRe = /^(\d{2,3})\s*(.*?)\s*-\s*(\d+)(.*)$/
+
+export function parseExpenseReport(text: string): ParsedExpense[] {
+  const out: ParsedExpense[] = []
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim()
+    if (!line) continue
+    const m = expRe.exec(line)
+    if (!m) continue
+    out.push({
+      room: m[1],
+      customer: m[2].trim(),
+      amount: Number(m[3]),
+      memo: m[4].trim(),
+    })
+  }
+  return out
+}
+
 // 시:분 → 가장 최근 과거 시각(ms). 9/10처럼 오전/오후 헷갈리는 걸
 // "지금보다 과거 중 가장 가까운 시각"으로 추정 (밤 영업 대응).
 export function toRecentPast(h: number, m: number, now = Date.now()): number {

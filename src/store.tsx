@@ -706,12 +706,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           extended: !!g.extended,
         })),
       ]
+      const expenses = [
+        ...(s.expenses ?? []),
+        ...(e.expenses ?? [])
+          .filter((x) => x.amount > 0)
+          .map((x) => ({
+            id: newId(),
+            name: x.name.trim() || '지출',
+            amount: Math.round(x.amount),
+            kind: x.kind,
+          })),
+      ]
       return {
         ...s,
         customer: e.customer ? e.customer : s.customer,
         headcount: e.headcount && e.headcount > 0 ? e.headcount : s.headcount,
         orders,
         girls,
+        expenses,
         drinkLog,
         openedAt: s.openedAt ?? now,
       }
@@ -725,6 +737,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         headcount: s.headcount,
         orders: s.orders,
         girls: s.girls,
+        expenses: s.expenses,
         drinkLog: s.drinkLog,
         openedAt: s.openedAt,
       })
