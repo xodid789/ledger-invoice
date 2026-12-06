@@ -1,7 +1,7 @@
 import { useRef } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useStore } from '../store'
-import { todayStr } from '../lib/format'
+import { businessDayStr } from '../lib/format'
 import { saveNodeAsImage } from '../lib/saveImage'
 import LuxBill from '../components/LuxBill'
 
@@ -29,7 +29,7 @@ export default function Bill() {
         <div className="spacer" />
         <button
           className="btn btn-secondary"
-          onClick={() => saveNodeAsImage(billRef.current, `계산서_${space.label}_${todayStr()}.png`)}
+          onClick={() => saveNodeAsImage(billRef.current, `계산서_${space.label}_${businessDayStr()}.png`)}
         >
           갤러리 저장
         </button>
@@ -43,7 +43,7 @@ export default function Bill() {
         venueName={settings.venueName}
         label={space.label}
         customer={space.customer}
-        day={todayStr()}
+        day={businessDayStr()}
         orders={space.orders}
         sides={space.sides ?? []}
         expenses={space.expenses ?? []}

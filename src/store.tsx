@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import type { BillGirl, BillRecord, ClosureRecord, Expense, Girl, ImportEntry, Member, MenuItem, OrderItem, PayoutRecord, Settings, SideItem, Space } from './types'
 import { defaultSettings, newId, storage } from './storage'
-import { todayStr } from './lib/format'
+import { businessDayStr } from './lib/format'
 import { sideUnitPrice } from './lib/payment'
 
 // 3+1: 싼 술부터 freeCount 병을 서비스(무료)로 표시
@@ -652,7 +652,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }))
       const rec: BillRecord = {
         id: newId(),
-        day: todayStr(),
+        day: businessDayStr(),
         closedAt: Date.now(),
         label: space.label,
         customer: space.customer,

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store'
-import { formatDate, todayStr, won } from '../lib/format'
+import { businessDayStr, formatDate, won } from '../lib/format'
 import type { PayoutRecord } from '../types'
 
 const WAITERS = ['종범', '건호', '재봉', '민호']
@@ -24,7 +24,7 @@ export default function Closing() {
   const roomCharge = settings.roomCharge || 80000
   const rtHigh = settings.rtHighCharge || 100000
 
-  const [day, setDay] = useState(todayStr())
+  const [day, setDay] = useState(businessDayStr())
   const [workers, setWorkers] = useState<string[]>(WAITERS.slice())
   const [rooms, setRooms] = useState('')
   const [highRooms, setHighRooms] = useState('')
@@ -274,7 +274,7 @@ export default function Closing() {
           if (d === null) return <div key={i} className="cal-cell is-empty" />
           const ds = ymd(cur.y, cur.m, d)
           const rec = byDay.get(ds)
-          const isToday = ds === todayStr()
+          const isToday = ds === businessDayStr()
           const isSel = ds === day
           return (
             <button

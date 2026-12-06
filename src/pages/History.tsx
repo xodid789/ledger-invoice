@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useStore } from '../store'
-import { todayStr, won } from '../lib/format'
+import { businessDayStr, won } from '../lib/format'
 import { saveNodeAsImage } from '../lib/saveImage'
 import LuxBill from '../components/LuxBill'
 import type { BillRecord } from '../types'
@@ -36,7 +36,7 @@ export default function History() {
   const [form, setForm] = useState<EditForm | null>(null)
   const ref = useRef<HTMLDivElement>(null)
 
-  const today = todayStr()
+  const today = businessDayStr()
   const todays = bills.filter((b) => b.day === today).sort((a, b) => b.closedAt - a.closedAt)
   const total = todays.reduce((s, b) => s + b.total, 0)
   const allocSum = todays.reduce((s, b) => s + (b.alloc || 0), 0)
