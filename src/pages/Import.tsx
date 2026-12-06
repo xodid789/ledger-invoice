@@ -13,6 +13,8 @@ function hmToMs(s: string, fallback: number) {
   if (!m) return fallback
   return toRecentPast(Number(m[1]), Number(m[2]))
 }
+const CIRCLES = '①②③④⑤⑥⑦⑧⑨'
+const circleOf = (n: number) => CIRCLES[n - 1] ?? `(${n})`
 
 type Mode = 'order' | 'expense'
 
@@ -161,10 +163,19 @@ export default function Import() {
   })
   const isEnded = (i: number) => rooms[i] && lastIdxByRoom[rooms[i].roomLabel] !== i
   const isRepeat = (label: string) => rooms.filter((r) => r.roomLabel === label).length > 1
+  // 각 카드가 그 방의 몇 번째 팀인지(1,2,3…)
+  const seqByIndex: number[] = []
+  {
+    const seen: Record<string, number> = {}
+    rooms.forEach((r, i) => {
+      seen[r.roomLabel] = (seen[r.roomLabel] || 0) + 1
+      seqByIndex[i] = seen[r.roomLabel]
+    })
+  }
 
-  const buildOrderEntry = (r: PRoom): ImportEntry => ({
+  const buildOrderEntry = (r: PRoom, tag = ''): ImportEntry => ({
     spaceId: r.spaceId,
-    customer: r.customer,
+    customer: tag ? `${r.customer} ${tag}`.trim() : r.customer,
     headcount: r.headcount,
     orders: r.drinks
       .filter((d) => d.menuId)
@@ -183,19 +194,23 @@ export default function Import() {
   })
 
   // 카드 한 개만 방에 넣기 (끝난 팀 개별 처리용)
-  const applyOne = (r: PRoom, ended: boolean) => {
+  const applyOne = (r: PRoom, i: number, ended: boolean) => {
     if (!r.spaceId) return alert('방 번호를 먼저 선택해주세요.')
-    applyImport([buildOrderEntry(r)])
+    const tag = isRepeat(r.roomLabel) ? circleOf(seqByIndex[i]) : ''
+    applyImport([buildOrderEntry(r, tag)])
     if (ended) {
       navigate(`/room/${r.spaceId}`) // 끝난 팀 → 그 방으로 가서 계산 완료
     } else {
-      alert(`${r.roomLabel}에 넣었어요.`)
+      alert(`${r.roomLabel}${tag} 넣었어요.`)
     }
   }
 
   // 현재 팀(겹치지 않는 방 + 마지막 턴)만 한꺼번에
   const applyOrderBatch = () => {
-    const entries = rooms.filter((r, i) => r.spaceId && !isEnded(i)).map(buildOrderEntry)
+    const entries = rooms
+      .map((r, i) => ({ r, i }))
+      .filter(({ r, i }) => r.spaceId && !isEnded(i))
+      .map(({ r, i }) => buildOrderEntry(r, isRepeat(r.roomLabel) ? circleOf(seqByIndex[i]) : ''))
     if (entries.length === 0) return alert('넣을 방이 없어요. 방 번호 매칭을 확인해주세요.')
     applyImport(entries)
     alert(`${entries.length}개 방에 넣었어요.`)
@@ -290,7 +305,9 @@ export default function Import() {
             <div className={`import-card${r.spaceId ? '' : ' is-bad'}${ended ? ' is-ended' : ''}`} key={r.key}>
               {repeat && (
                 <div className={`imp-badge${ended ? ' is-ended' : ' is-current'}`}>
-                  {ended ? '끝난 팀 (먼저) — 넣고 방에서 계산완료 하세요' : '현재 팀 (마지막)'}
+                  {r.roomLabel}
+                  {circleOf(seqByIndex[ri])}{' '}
+                  {ended ? '끝난 팀 — 넣고 방에서 계산완료 하세요' : '현재 팀'}
                 </div>
               )}
               <div className="import-card__head">
@@ -373,8 +390,8 @@ export default function Import() {
               )}
               {ended && (
                 <div className="pay-actions" style={{ margin: '10px 0 0' }}>
-                  <button className="btn btn-secondary" style={{ flex: 1 }} onClick={() => applyOne(r, true)}>
-                    끝난 팀 이 방에 넣기 →
+                  <button className="btn btn-secondary" style={{ flex: 1 }} onClick={() => applyOne(r, ri, true)}>
+                    끝난 팀{circleOf(seqByIndex[ri])} 이 방에 넣기 →
                   </button>
                 </div>
               )}

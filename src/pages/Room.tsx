@@ -62,6 +62,7 @@ export default function Room() {
     removeSide,
     addExpense,
     removeExpense,
+    clearSpace,
   } = useStore()
 
   const SIDE_TYPES = ['돈까스', '치킨너겟', '스팸계란', '후라이', '마른안주', '기타']
@@ -159,6 +160,14 @@ export default function Room() {
         </button>
         <h1>{space.label}</h1>
         <div className="spacer" />
+        <button
+          className="btn btn-secondary"
+          onClick={() => {
+            if (confirm(`${space.label} 방을 비울까요? (저장 없이 전부 삭제)`)) clearSpace(space.id)
+          }}
+        >
+          방 비우기
+        </button>
         <button className="btn btn-danger" onClick={handleClose}>
           계산 완료
         </button>
