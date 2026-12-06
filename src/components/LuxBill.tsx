@@ -83,24 +83,19 @@ const LuxBill = forwardRef<HTMLDivElement, Props>(function LuxBill(
                 </div>
               )
             })}
-            {sideNormalQty > 0 && (
+            {/* 순서: 주대 → MD → RT → 지출 → 안주 → 차용 */}
+            {md > 0 && (
               <div className="lux-line">
-                <span className="lux-item">
-                  안주
-                  <span className="lux-qty">×{sideNormalQty}</span>
-                </span>
+                <span className="lux-item">MD{md > 1 ? ` ×${md}` : ''}</span>
                 <span className="lux-lead" />
-                <span className="lux-amt">{won(sideNormalQty * sideUnit)}</span>
+                <span className="lux-amt">{won(md * 100000)}</span>
               </div>
             )}
-            {sideServiceQty > 0 && (
-              <div className="lux-line lux-sv">
-                <span className="lux-item">
-                  안주
-                  <span className="lux-qty">×{sideServiceQty}</span>
-                </span>
+            {rt > 0 && (
+              <div className="lux-line">
+                <span className="lux-item">RT</span>
                 <span className="lux-lead" />
-                <span className="lux-amt">S.V</span>
+                <span className="lux-amt">{won(rt)}</span>
               </div>
             )}
             {expenseNormalTotal > 0 && (
@@ -122,25 +117,31 @@ const LuxBill = forwardRef<HTMLDivElement, Props>(function LuxBill(
                 <span className="lux-amt">{won(ex.amount)}</span>
               </div>
             ))}
+            {sideNormalQty > 0 && (
+              <div className="lux-line">
+                <span className="lux-item">
+                  안주
+                  <span className="lux-qty">×{sideNormalQty}</span>
+                </span>
+                <span className="lux-lead" />
+                <span className="lux-amt">{won(sideNormalQty * sideUnit)}</span>
+              </div>
+            )}
+            {sideServiceQty > 0 && (
+              <div className="lux-line lux-sv">
+                <span className="lux-item">
+                  안주
+                  <span className="lux-qty">×{sideServiceQty}</span>
+                </span>
+                <span className="lux-lead" />
+                <span className="lux-amt">S.V</span>
+              </div>
+            )}
             {loan > 0 && (
               <div className="lux-line">
                 <span className="lux-item">차용</span>
                 <span className="lux-lead" />
                 <span className="lux-amt">{won(loan)}</span>
-              </div>
-            )}
-            {md > 0 && (
-              <div className="lux-line">
-                <span className="lux-item">MD{md > 1 ? ` ×${md}` : ''}</span>
-                <span className="lux-lead" />
-                <span className="lux-amt">{won(md * 100000)}</span>
-              </div>
-            )}
-            {rt > 0 && (
-              <div className="lux-line">
-                <span className="lux-item">RT</span>
-                <span className="lux-lead" />
-                <span className="lux-amt">{won(rt)}</span>
               </div>
             )}
           </div>
