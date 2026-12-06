@@ -9,6 +9,7 @@ const NAME_COLORS: Record<string, string> = {
   청락: '#f06595', // 분홍
   승수: '#228be6', // 파랑
   성일: '#40c057', // 초록
+  기타: '#fab005', // 노랑
 }
 const AUTO_COLORS = ['#f06595', '#228be6', '#40c057', '#fab005', '#9775fa', '#ff922b', '#fa5252', '#20c997']
 function nextColor(name: string, members: { color: string }[]): string {

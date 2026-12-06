@@ -6,7 +6,7 @@ export default function Hostess() {
   const { spaces, members, settings, girlsIn, girlAmount } = useStore()
   const [openPersons, setOpenPersons] = useState(false)
   // 표시 순서: 회사 → 청락 → 승수 → 성일 → 그 외
-  const MEMBER_ORDER = ['회사', '청락', '승수', '성일']
+  const MEMBER_ORDER = ['회사', '청락', '승수', '성일', '기타']
   const rank = (name: string) => {
     const i = MEMBER_ORDER.indexOf(name)
     return i < 0 ? MEMBER_ORDER.length : i
