@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useStore } from '../store'
 import { won } from '../lib/format'
@@ -77,8 +77,19 @@ export default function Room() {
   const [eDirect, setEDirect] = useState(false)
   const [eService, setEService] = useState(false)
 
+  // 손님(사장) 이름: 입력 중엔 로컬 값만 쓰고(한글 조합 깨짐·글자 꼬임 방지),
+  // 포커스 벗어날 때만 저장. 실시간 반영이 입력 중 덮어쓰지 않도록 함.
+  const [custDraft, setCustDraft] = useState('')
+  const custFocused = useRef(false)
   const space = spaces.find((s) => s.id === id)
+  useEffect(() => {
+    if (space && !custFocused.current) setCustDraft(space.customer)
+  }, [space?.customer])
   if (!space) return <p className="muted">공간을 찾을 수 없습니다.</p>
+  const commitCustomer = () => {
+    custFocused.current = false
+    if (custDraft !== space.customer) setCustomer(space.id, custDraft)
+  }
   const girls = girlsIn(space)
 
   function handleClose() {
@@ -157,9 +168,16 @@ export default function Room() {
         <span>누구 손님</span>
         <input
           type="text"
-          value={space.customer}
+          value={custDraft}
           placeholder="예: 김사장"
-          onChange={(e) => setCustomer(space.id, e.target.value)}
+          onFocus={() => {
+            custFocused.current = true
+          }}
+          onChange={(e) => setCustDraft(e.target.value)}
+          onBlur={commitCustomer}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') (e.target as HTMLInputElement).blur()
+          }}
         />
       </label>
 
