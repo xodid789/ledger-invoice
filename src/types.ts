@@ -7,6 +7,23 @@ export interface OrderItem {
   service?: number // 3+1 서비스로 무료 처리된 병 수 (0~qty)
 }
 
+// 웨이터 일당 마감(정산) 기록 — 하루 1건
+export interface PayoutRecord {
+  id: string // p-YYYY-MM-DD
+  day: string // YYYY-MM-DD
+  closedAt: number
+  workers: string[] // 그날 근무한 웨이터 이름들
+  rooms: number // 총 룸 수
+  highRooms: number // 5인 이상 방 수
+  roomCharge: number // 적용된 일반방 RT 단가(스냅샷)
+  rtHighCharge: number // 적용된 5인이상방 RT 단가(스냅샷)
+  rtTotal: number // RT 합계
+  tips: { name: string; amount: number }[] // 각자 팁(원)
+  tipTotal: number
+  pool: number // rtTotal + tipTotal
+  perPerson: number // pool / workers.length
+}
+
 // (레거시) 예전 아가씨 TC 기록 — 새 모델에서는 사용하지 않음, 호환용으로 유지.
 export interface TcRecord {
   id: string

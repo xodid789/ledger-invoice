@@ -1,5 +1,5 @@
 import { supabase } from './lib/supabase'
-import type { BillRecord, ClosureRecord, ClosureRoom, DrinkLog, Expense, Girl, Hostess, Member, MenuItem, OrderItem, Settings, SideItem, Space, TcRecord } from './types'
+import type { BillRecord, ClosureRecord, ClosureRoom, DrinkLog, Expense, Girl, Hostess, Member, MenuItem, OrderItem, PayoutRecord, Settings, SideItem, Space, TcRecord } from './types'
 
 // 2단계: Supabase(Postgres + Realtime)로 데이터를 공유한다.
 // 화면 코드(store.tsx)는 storage의 fetch/update/subscribe만 사용한다.
@@ -409,12 +409,52 @@ function subscribeBills(
   return () => void supabase.removeChannel(channel)
 }
 
+// --- 웨이터 일당 마감 (payouts) ---
+async function fetchPayouts(): Promise<PayoutRecord[]> {
+  const { data, error } = await supabase
+    .from('payouts')
+    .select('*')
+    .order('day', { ascending: false })
+    .limit(1000)
+  if (error) throw error
+  return (data ?? []).map((r: { data: PayoutRecord }) => r.data)
+}
+async function upsertPayout(p: PayoutRecord): Promise<void> {
+  const { error } = await supabase
+    .from('payouts')
+    .upsert({ id: p.id, day: p.day, closed_at: p.closedAt, data: p })
+  if (error) console.error('upsertPayout', error)
+}
+async function deletePayout(id: string): Promise<void> {
+  const { error } = await supabase.from('payouts').delete().eq('id', id)
+  if (error) console.error('deletePayout', error)
+}
+function subscribePayouts(
+  onChange: (rec: PayoutRecord | { id: string }, kind: ChangeKind) => void,
+): Unsubscribe {
+  const channel = supabase
+    .channel('payouts-realtime')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'payouts' }, (payload) => {
+      if (payload.eventType === 'DELETE') {
+        onChange({ id: (payload.old as { id: string }).id }, 'delete')
+      } else {
+        onChange((payload.new as { data: PayoutRecord }).data, 'upsert')
+      }
+    })
+    .subscribe()
+  return () => void supabase.removeChannel(channel)
+}
+
 export const storage = {
   fetchSpaces,
   fetchBills,
   insertBill,
   deleteBill,
   subscribeBills,
+  fetchPayouts,
+  upsertPayout,
+  deletePayout,
+  subscribePayouts,
   fetchHostesses,
   fetchMenu,
   fetchSettings,

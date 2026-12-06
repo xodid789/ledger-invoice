@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { BillGirl, BillRecord, ClosureRecord, Expense, Girl, Member, MenuItem, OrderItem, Settings, SideItem, Space } from './types'
+import type { BillGirl, BillRecord, ClosureRecord, Expense, Girl, Member, MenuItem, OrderItem, PayoutRecord, Settings, SideItem, Space } from './types'
 import { defaultSettings, newId, storage } from './storage'
 import { todayStr } from './lib/format'
 import { sideUnitPrice } from './lib/payment'
@@ -94,6 +94,9 @@ interface Store {
   bills: BillRecord[]
   saveBill: (space: Space) => void
   deleteBill: (id: string) => void
+  payouts: PayoutRecord[]
+  savePayout: (rec: PayoutRecord) => void
+  deletePayout: (id: string) => void
 }
 
 const Ctx = createContext<Store | null>(null)
@@ -112,6 +115,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings>(defaultSettings)
   const [closures, setClosures] = useState<ClosureRecord[]>([])
   const [bills, setBills] = useState<BillRecord[]>([])
+  const [payouts, setPayouts] = useState<PayoutRecord[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -127,6 +131,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       storage.fetchSettings().then(setSettings),
       storage.fetchClosures().then(setClosures),
       storage.fetchBills().then(setBills),
+      storage.fetchPayouts().then(setPayouts),
     ])
       .catch((e) => console.error('초기 로드 실패', e))
       .finally(() => setLoading(false))
@@ -181,6 +186,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           : prev.some((b) => b.id === rec.id)
             ? prev.map((b) => (b.id === rec.id ? (rec as BillRecord) : b))
             : [rec as BillRecord, ...prev],
+      ),
+    )
+    return unsub
+  }, [])
+
+  useEffect(() => {
+    const unsub = storage.subscribePayouts((rec, kind) =>
+      setPayouts((prev) =>
+        kind === 'delete'
+          ? prev.filter((p) => p.id !== rec.id)
+          : prev.some((p) => p.id === rec.id)
+            ? prev.map((p) => (p.id === rec.id ? (rec as PayoutRecord) : p))
+            : [rec as PayoutRecord, ...prev],
       ),
     )
     return unsub
@@ -648,6 +666,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     void storage.deleteBill(id)
   }
 
+  const savePayout = (rec: PayoutRecord) => {
+    setPayouts((prev) =>
+      prev.some((p) => p.id === rec.id)
+        ? prev.map((p) => (p.id === rec.id ? rec : p))
+        : [rec, ...prev],
+    )
+    void storage.upsertPayout(rec)
+  }
+  const deletePayout = (id: string) => {
+    setPayouts((prev) => prev.filter((p) => p.id !== id))
+    void storage.deletePayout(id)
+  }
+
   const value: Store = {
     now,
     spaces,
@@ -705,6 +736,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     bills,
     saveBill,
     deleteBill,
+    payouts,
+    savePayout,
+    deletePayout,
   }
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

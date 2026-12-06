@@ -1532,3 +1532,180 @@ select {
     max-width: none;
   }
 }
+
+/* ===== 마감장 (웨이터 일당 정산) ===== */
+.pay-date {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 8px 0 4px;
+}
+.pay-date input[type='date'] {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 15px;
+}
+.pay-date .lbl {
+  font-weight: 700;
+  color: var(--text);
+}
+.worker-chips {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.worker-chip {
+  padding: 14px 0;
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.12s;
+}
+.worker-chip.is-on {
+  border-color: #228be6;
+  background: #228be6;
+  color: #fff;
+}
+.pay-rows,
+.tip-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pay-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pay-row .lbl {
+  flex: 1;
+  font-weight: 600;
+  color: var(--text);
+}
+.pay-row input {
+  width: 110px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px;
+  font-size: 16px;
+  text-align: right;
+  background: var(--surface);
+  color: var(--text);
+}
+.pay-row .unit {
+  width: 22px;
+  color: var(--muted);
+}
+.pay-result {
+  margin-top: 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 16px;
+  background: var(--surface);
+}
+.pay-result__line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.pay-result__line b {
+  color: var(--text);
+  font-size: 15px;
+}
+.pay-result__big {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 2px solid var(--border);
+}
+.pay-result__big span {
+  font-size: 16px;
+  font-weight: 700;
+}
+.pay-result__big b {
+  font-size: 28px;
+  color: #228be6;
+}
+.pay-actions {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0 24px;
+}
+
+/* 달력 */
+.cal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+.cal-title {
+  font-size: 16px;
+  font-weight: 800;
+}
+.cal-dow {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-top: 8px;
+}
+.cal-dow__c {
+  text-align: center;
+  font-size: 12px;
+  color: var(--muted);
+  padding: 4px 0;
+}
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+.cal-cell {
+  aspect-ratio: 1 / 1;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 4px 2px;
+  cursor: pointer;
+  overflow: hidden;
+}
+.cal-cell.is-empty {
+  border: none;
+  background: transparent;
+  cursor: default;
+}
+.cal-cell__d {
+  font-size: 12px;
+  color: var(--muted);
+}
+.cal-cell__amt {
+  margin-top: auto;
+  margin-bottom: 2px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #228be6;
+  line-height: 1.1;
+}
+.cal-cell.is-today {
+  border-color: #40c057;
+}
+.cal-cell.is-sel {
+  border-color: #228be6;
+  box-shadow: 0 0 0 1.5px #228be6 inset;
+}
