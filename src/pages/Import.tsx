@@ -194,8 +194,6 @@ export default function Import() {
       .map((r) => ({
         spaceId: r.spaceId,
         customer: r.customer,
-        orders: [],
-        girls: [],
         expenses: [{ name: r.memo || '지출', amount: r.man * 10000, kind: r.kind }],
       }))
     if (entries.length === 0) return alert('넣을 지출이 없어요. 방 번호·금액을 확인해주세요.')
@@ -358,7 +356,9 @@ export default function Import() {
               {readyRooms}개 방에 넣기
             </button>
           </div>
-          <p className="muted" style={{ fontSize: 12 }}>※ 기존 방 내용에 추가로 들어가요(덮어쓰지 않음).</p>
+          <p className="muted" style={{ fontSize: 12 }}>
+            ※ 이 방의 술·아가씨를 입력값으로 <b>교체</b>해요(다시 넣어도 중복 안 생김).
+          </p>
         </>
       )}
 
@@ -416,7 +416,9 @@ export default function Import() {
               {readyExps}개 방에 지출 넣기
             </button>
           </div>
-          <p className="muted" style={{ fontSize: 12 }}>※ 금액은 만원 단위. 기존 지출에 추가로 들어가요.</p>
+          <p className="muted" style={{ fontSize: 12 }}>
+            ※ 금액은 만원 단위. 이 방의 지출을 입력값으로 <b>교체</b>해요(중복 방지).
+          </p>
         </>
       )}
     </div>

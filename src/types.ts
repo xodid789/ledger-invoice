@@ -12,8 +12,9 @@ export interface ImportEntry {
   spaceId: string
   customer?: string
   headcount?: number
-  orders: { menuId: string; name: string; price: number; qty: number }[]
-  girls: {
+  // 각 필드는 "값이 있을 때만 그 방의 해당 항목을 통째로 교체"함 (덧붙이지 않음)
+  orders?: { menuId: string; name: string; price: number; qty: number }[]
+  girls?: {
     name: string
     memberId: string | null
     startAt: number

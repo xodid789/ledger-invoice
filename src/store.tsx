@@ -685,18 +685,29 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const updated = spaces.map((s) => {
       const e = entries.find((x) => x.spaceId === s.id)
       if (!e) return s
-      const orders = s.orders.map((o) => ({ ...o }))
-      const drinkLog = [...(s.drinkLog ?? [])]
-      e.orders.forEach((o) => {
-        const ex = o.menuId ? orders.find((x) => x.menuId === o.menuId) : undefined
-        if (ex) ex.qty += o.qty
-        else orders.push({ id: newId(), menuId: o.menuId, name: o.name, price: o.price, qty: o.qty })
-        for (let i = 0; i < o.qty; i++)
-          drinkLog.push({ id: newId(), menuId: o.menuId, name: o.name, time: now })
-      })
-      const girls = [
-        ...(s.girls ?? []),
-        ...e.girls.map((g) => ({
+
+      // orders: 값이 있으면 통째로 교체(덧붙이지 않음) → 다시 넣어도 중복 없음
+      let orders = s.orders
+      let drinkLog = s.drinkLog ?? []
+      if (e.orders && e.orders.length > 0) {
+        orders = e.orders.map((o) => ({
+          id: newId(),
+          menuId: o.menuId,
+          name: o.name,
+          price: o.price,
+          qty: o.qty,
+        }))
+        drinkLog = []
+        e.orders.forEach((o) => {
+          for (let i = 0; i < o.qty; i++)
+            drinkLog.push({ id: newId(), menuId: o.menuId, name: o.name, time: now })
+        })
+      }
+
+      // girls: 값이 있으면 통째로 교체
+      let girls = s.girls ?? []
+      if (e.girls && e.girls.length > 0) {
+        girls = e.girls.map((g) => ({
           id: newId(),
           name: g.name.trim(),
           memberId: g.memberId,
@@ -704,19 +715,22 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           endAt: g.ended ? now : null,
           amountOverride: g.amountOverride ?? null,
           extended: !!g.extended,
-        })),
-      ]
-      const expenses = [
-        ...(s.expenses ?? []),
-        ...(e.expenses ?? [])
+        }))
+      }
+
+      // expenses: 값이 있으면 통째로 교체
+      let expenses = s.expenses ?? []
+      if (e.expenses && e.expenses.length > 0) {
+        expenses = e.expenses
           .filter((x) => x.amount > 0)
           .map((x) => ({
             id: newId(),
             name: x.name.trim() || '지출',
             amount: Math.round(x.amount),
             kind: x.kind,
-          })),
-      ]
+          }))
+      }
+
       return {
         ...s,
         customer: e.customer ? e.customer : s.customer,
