@@ -45,6 +45,7 @@ export default function Bill() {
         customer={space.customer}
         day={todayStr()}
         orders={space.orders}
+        sides={space.sides ?? []}
         expenses={space.expenses ?? []}
         rt={roomFee(space)}
         girls={girls}

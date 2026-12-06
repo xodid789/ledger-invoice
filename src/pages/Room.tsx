@@ -30,6 +30,9 @@ export default function Room() {
     serviceCount,
     freeAllowed,
     drinkTotal,
+    sidesIn,
+    sideUnit,
+    sideTotal,
     expenseTotal,
     tcTotal,
     roomFee,
@@ -51,9 +54,15 @@ export default function Room() {
     addGirl,
     updateGirl,
     removeGirl,
+    addSide,
+    changeSideQty,
+    toggleSideService,
+    removeSide,
     addExpense,
     removeExpense,
   } = useStore()
+
+  const SIDE_TYPES = ['돈까스', '치킨너겟', '스팸계란', '후라이', '마른안주', '기타']
 
   const defaultMemberId = members.find((m) => m.name === '회사')?.id ?? members[0]?.id ?? ''
   const [gName, setGName] = useState('')
@@ -290,6 +299,50 @@ export default function Room() {
         </>
       )}
 
+      <h2 className="section-title">안주 (1개 {won(sideUnit(space))}원)</h2>
+      <div className="menu-grid">
+        {SIDE_TYPES.map((t) => (
+          <button key={t} className="menu-btn" onClick={() => addSide(space.id, t)}>
+            <b>{t}</b>
+          </button>
+        ))}
+      </div>
+      {sidesIn(space).length > 0 && (
+        <div className="orders">
+          {sidesIn(space).map((s) => (
+            <div className="order" key={s.id}>
+              <span className="order__name">
+                {s.name}
+                {s.service && <span className="svc-tag">서비스</span>}
+              </span>
+              <div className="qty">
+                <button onClick={() => changeSideQty(space.id, s.id, -1)}>−</button>
+                <span className="qty__n">{s.qty}</span>
+                <button onClick={() => changeSideQty(space.id, s.id, 1)}>＋</button>
+              </div>
+              <label className="exp-chk">
+                <input
+                  type="checkbox"
+                  checked={s.service}
+                  onChange={() => toggleSideService(space.id, s.id)}
+                />
+                서비스
+              </label>
+              <span className="order__amt">
+                {s.service ? 'S.V' : `${won(s.qty * sideUnit(space))}원`}
+              </span>
+              <button
+                className="icon-btn"
+                onClick={() => removeSide(space.id, s.id)}
+                aria-label="삭제"
+              >
+                ✕
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
       <h2 className="section-title">지출 (배달·심부름 등)</h2>
       <div className="girl-add">
         <input
@@ -507,6 +560,12 @@ export default function Room() {
             </span>
             <b>{won(drinkTotal(space))}원</b>
           </div>
+          {sideTotal(space) > 0 && (
+            <div>
+              <span className="muted">안주</span>
+              <b>{won(sideTotal(space))}원</b>
+            </div>
+          )}
           {expenseTotal(space) > 0 && (
             <div>
               <span className="muted">지출</span>

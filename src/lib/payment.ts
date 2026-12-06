@@ -8,6 +8,11 @@ export function ceilMan(n: number): number {
   return Math.ceil(n / 10000) * 10000
 }
 
+// 안주 1개 단가: 시영 사장 1만원, 그 외 2만원
+export function sideUnitPrice(customer: string): number {
+  return (customer || '').includes('시영') ? 10000 : 20000
+}
+
 export interface PaySplit {
   ratio: number // 카드 비율 0~100
   cardBase: number // 할증 전 카드 기준금액

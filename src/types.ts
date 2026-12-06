@@ -23,6 +23,14 @@ export interface DrinkLog {
   time: number // 추가된 시각(ms)
 }
 
+// 안주: 종류별로 추가. 1개 단가는 손님에 따라(시영 1만, 그 외 2만). service=공짜(S.V)
+export interface SideItem {
+  id: string
+  name: string
+  qty: number
+  service: boolean
+}
+
 // 지출: 배달·심부름 등 주류와 TC 사이에 추가하는 금액 (1만원 단위)
 // kind: normal=합계 포함, service=공짜(합계 제외·S.V 표시), direct=직결(손님 계산서 제외)
 export interface Expense {
@@ -58,6 +66,7 @@ export interface Space {
   tcLog: TcRecord[] // (레거시) 미사용
   drinkLog: DrinkLog[] // 술 추가 시각 로그 (추가된 순서대로)
   girls: Girl[] // 이 방의 아가씨들
+  sides: SideItem[] // 안주
   expenses: Expense[] // 지출(배달·심부름 등)
   headcount: number // 손님 인원수 (RT 계산용)
   service3plus1: boolean // 3+1 서비스 적용 여부
@@ -96,6 +105,7 @@ export interface BillRecord {
   label: string
   customer: string
   orders: OrderItem[]
+  sides: SideItem[]
   expenses: Expense[]
   girls: BillGirl[]
   rt: number

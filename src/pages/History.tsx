@@ -95,6 +95,7 @@ export default function History() {
               customer={open.customer}
               day={open.day}
               orders={open.orders}
+              sides={open.sides ?? []}
               expenses={open.expenses}
               rt={open.rt}
               girls={open.girls}

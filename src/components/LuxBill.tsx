@@ -1,7 +1,7 @@
 import { forwardRef } from 'react'
 import { formatDate, won } from '../lib/format'
-import { splitPayment } from '../lib/payment'
-import type { BillGirl, Expense, OrderItem } from '../types'
+import { sideUnitPrice, splitPayment } from '../lib/payment'
+import type { BillGirl, Expense, OrderItem, SideItem } from '../types'
 
 interface Props {
   venueName: string
@@ -9,6 +9,7 @@ interface Props {
   customer: string
   day: string
   orders: OrderItem[]
+  sides: SideItem[]
   expenses: Expense[]
   rt: number
   girls: BillGirl[]
@@ -17,12 +18,15 @@ interface Props {
 }
 
 const LuxBill = forwardRef<HTMLDivElement, Props>(function LuxBill(
-  { venueName, label, customer, day, orders, expenses, rt, girls, total, cardRatio },
+  { venueName, label, customer, day, orders, sides, expenses, rt, girls, total, cardRatio },
   ref,
 ) {
   const isSiyoung = (customer || '').includes('시영')
   const svName = isSiyoung ? '시영 ' : ''
   const split = splitPayment(total, cardRatio, customer)
+  const sideUnit = sideUnitPrice(customer)
+  const sideNormalQty = sides.filter((s) => !s.service).reduce((a, s) => a + s.qty, 0)
+  const sideServiceQty = sides.filter((s) => s.service).reduce((a, s) => a + s.qty, 0)
 
   // TC: 이름+멤버 기준으로 합침 (멤버 다르면 동명도 분리)
   const tcMap = new Map<string, { name: string; color: string; amount: number }>()
@@ -57,9 +61,10 @@ const LuxBill = forwardRef<HTMLDivElement, Props>(function LuxBill(
           <div className="lux-rule" />
 
           <div className="lux-lines">
-            {orders.length === 0 && tcGirls.length === 0 && expenses.length === 0 && (
-              <div className="lux-empty">주문 내역이 없습니다</div>
-            )}
+            {orders.length === 0 &&
+              tcGirls.length === 0 &&
+              expenses.length === 0 &&
+              sides.length === 0 && <div className="lux-empty">주문 내역이 없습니다</div>}
             {orders.map((o) => {
               const svc = Math.min(o.service || 0, o.qty)
               return (
@@ -76,6 +81,26 @@ const LuxBill = forwardRef<HTMLDivElement, Props>(function LuxBill(
                 </div>
               )
             })}
+            {sideNormalQty > 0 && (
+              <div className="lux-line">
+                <span className="lux-item">
+                  안주
+                  <span className="lux-qty">×{sideNormalQty}</span>
+                </span>
+                <span className="lux-lead" />
+                <span className="lux-amt">{won(sideNormalQty * sideUnit)}</span>
+              </div>
+            )}
+            {sideServiceQty > 0 && (
+              <div className="lux-line lux-sv">
+                <span className="lux-item">
+                  안주
+                  <span className="lux-qty">×{sideServiceQty}</span>
+                </span>
+                <span className="lux-lead" />
+                <span className="lux-amt">S.V</span>
+              </div>
+            )}
             {expenseNormalTotal > 0 && (
               <div className="lux-line">
                 <span className="lux-item">지출</span>
