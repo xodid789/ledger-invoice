@@ -77,7 +77,15 @@ export default function Import() {
 
   const analyze = () => {
     if (mode === 'order') {
-      const next: PRoom[] = parseReport(text).map((r, i) => ({
+      // 같은 방이 여러 번 나오면 총 병 수가 가장 많은 버전만 남김 (복사 중복 대비)
+      const byRoom = new Map<string, ReturnType<typeof parseReport>[number]>()
+      const totalQty = (r: ReturnType<typeof parseReport>[number]) =>
+        r.drinks.reduce((s, d) => s + d.qty, 0)
+      parseReport(text).forEach((r) => {
+        const ex = byRoom.get(r.room)
+        if (!ex || totalQty(r) > totalQty(ex)) byRoom.set(r.room, r)
+      })
+      const next: PRoom[] = [...byRoom.values()].map((r, i) => ({
         key: `${r.room}-${i}`,
         roomLabel: r.room,
         spaceId: matchSpace(r.room),
