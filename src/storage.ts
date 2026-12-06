@@ -396,6 +396,13 @@ async function deleteBill(id: string): Promise<void> {
   const { error } = await supabase.from('bills').delete().eq('id', id)
   if (error) console.error('deleteBill', error)
 }
+async function updateBill(b: BillRecord): Promise<void> {
+  const { error } = await supabase
+    .from('bills')
+    .update({ data: b, closed_at: b.closedAt })
+    .eq('id', b.id)
+  if (error) console.error('updateBill', error)
+}
 function subscribeBills(
   onChange: (rec: BillRecord | { id: string }, kind: ChangeKind) => void,
 ): Unsubscribe {
@@ -453,6 +460,7 @@ export const storage = {
   fetchBills,
   insertBill,
   deleteBill,
+  updateBill,
   subscribeBills,
   fetchPayouts,
   upsertPayout,

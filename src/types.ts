@@ -150,6 +150,7 @@ export interface BillRecord {
   girls: BillGirl[]
   rt: number
   drink: number
+  side?: number // 안주 합계
   expense: number
   tc: number
   total: number

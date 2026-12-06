@@ -98,6 +98,7 @@ interface Store {
   bills: BillRecord[]
   saveBill: (space: Space) => void
   deleteBill: (id: string) => void
+  updateBill: (b: BillRecord) => void
   payouts: PayoutRecord[]
   savePayout: (rec: PayoutRecord) => void
   deletePayout: (id: string) => void
@@ -661,6 +662,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         girls,
         rt: roomFee(space),
         drink: drinkTotal(space),
+        side: sideTotal(space),
         expense: expenseTotal(space),
         tc: tcTotal(space),
         total,
@@ -677,6 +679,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const deleteBill = (id: string) => {
     setBills((prev) => prev.filter((b) => b.id !== id))
     void storage.deleteBill(id)
+  }
+  const updateBill = (b: BillRecord) => {
+    setBills((prev) => prev.map((x) => (x.id === b.id ? b : x)))
+    void storage.updateBill(b)
   }
 
   const savePayout = (rec: PayoutRecord) => {
@@ -828,6 +834,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     bills,
     saveBill,
     deleteBill,
+    updateBill,
     payouts,
     savePayout,
     deletePayout,
