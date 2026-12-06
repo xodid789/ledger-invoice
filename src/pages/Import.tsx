@@ -26,6 +26,7 @@ interface PGirl {
   startAt: number
   memberId: string | null
   extended: boolean
+  amountMan?: number // 끝난 금액(만원)
 }
 interface PRoom {
   key: string
@@ -88,6 +89,7 @@ export default function Import() {
           startAt: toRecentPast(g.h, g.m),
           memberId: null,
           extended: g.extended,
+          amountMan: g.amountMan,
         })),
       }))
       setRooms(next)
@@ -161,6 +163,8 @@ export default function Import() {
           memberId: g.memberId,
           startAt: g.startAt,
           extended: g.extended,
+          amountOverride: g.amountMan != null ? g.amountMan * 10000 : null,
+          ended: g.amountMan != null,
         })),
       }))
     if (entries.length === 0) return alert('넣을 방이 없어요. 방 번호 매칭을 확인해주세요.')
@@ -314,6 +318,20 @@ export default function Import() {
                       <button className={`imp-ext${g.extended ? ' is-on' : ''}`} onClick={() => patchGirl(r.key, i, { extended: !g.extended })}>
                         연장
                       </button>
+                      <span className="imp-hc">
+                        <input
+                          className="imp-time"
+                          style={{ width: 52 }}
+                          value={g.amountMan ?? ''}
+                          placeholder="금액"
+                          onChange={(e) =>
+                            patchGirl(r.key, i, {
+                              amountMan: e.target.value === '' ? undefined : Number(e.target.value) || 0,
+                            })
+                          }
+                        />
+                        만
+                      </span>
                     </div>
                   ))}
                 </div>

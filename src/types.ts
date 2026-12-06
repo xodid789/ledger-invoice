@@ -13,7 +13,14 @@ export interface ImportEntry {
   customer?: string
   headcount?: number
   orders: { menuId: string; name: string; price: number; qty: number }[]
-  girls: { name: string; memberId: string | null; startAt: number; extended?: boolean }[]
+  girls: {
+    name: string
+    memberId: string | null
+    startAt: number
+    extended?: boolean
+    amountOverride?: number | null
+    ended?: boolean
+  }[]
   expenses?: { name: string; amount: number; kind: 'normal' | 'direct' | 'service' }[]
 }
 

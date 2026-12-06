@@ -701,8 +701,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           name: g.name.trim(),
           memberId: g.memberId,
           startAt: g.startAt || now,
-          endAt: null,
-          amountOverride: null,
+          endAt: g.ended ? now : null,
+          amountOverride: g.amountOverride ?? null,
           extended: !!g.extended,
         })),
       ]

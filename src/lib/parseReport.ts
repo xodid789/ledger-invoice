@@ -13,6 +13,7 @@ export interface ParsedGirl {
   h: number
   m: number
   extended: boolean
+  amountMan?: number // 끝난 금액(만원) — "연" 대신 숫자가 오면
 }
 export interface ParsedRoom {
   room: string
@@ -71,10 +72,13 @@ export function parseReport(text: string): ParsedRoom[] {
     if (cur) {
       const toks = line.split(/\s+/)
       const name = toks[0]
-      const nums = toks.slice(1).filter((t) => /^\d{1,2}$/.test(t)).map(Number)
+      const nums = toks.slice(1).filter((t) => /^\d{1,3}$/.test(t)).map(Number)
       const extended = /연/.test(line)
       if (!name) continue
-      if (nums.length >= 2) cur.girls.push({ name, h: nums[0], m: nums[1], extended })
+      // 숫자 3개 이상: 시 분 금액(만) / 2개: 시 분 / 1개: 시
+      if (nums.length >= 3)
+        cur.girls.push({ name, h: nums[0], m: nums[1], extended, amountMan: nums[2] })
+      else if (nums.length === 2) cur.girls.push({ name, h: nums[0], m: nums[1], extended })
       else if (nums.length === 1) cur.girls.push({ name, h: nums[0], m: 0, extended })
       // 숫자 없으면 무시
     }
