@@ -35,6 +35,7 @@ export default function Room() {
     sideTotal,
     expenseTotal,
     tcTotal,
+    allocTotal,
     roomFee,
     spaceTotal,
     girlsIn,
@@ -44,6 +45,7 @@ export default function Room() {
     setCustomer,
     setHeadcount,
     setCardRatio,
+    setLoan,
     addOrder,
     addCustomOrder,
     changeQty,
@@ -343,6 +345,21 @@ export default function Room() {
         </div>
       )}
 
+      <h2 className="section-title">차용</h2>
+      <div className="girl-add">
+        <input
+          type="number"
+          inputMode="numeric"
+          placeholder="차용 (만원)"
+          value={space.loan ? space.loan / 10000 : ''}
+          style={{ maxWidth: 140 }}
+          onChange={(e) => setLoan(space.id, (Number(e.target.value) || 0) * 10000)}
+        />
+        <span className="muted" style={{ alignSelf: 'center' }}>
+          만원 {space.loan ? `· ${won(space.loan)}원` : ''}
+        </span>
+      </div>
+
       <h2 className="section-title">지출 (배달·심부름 등)</h2>
       <div className="girl-add">
         <input
@@ -572,6 +589,12 @@ export default function Room() {
               <b>{won(expenseTotal(space))}원</b>
             </div>
           )}
+          {(space.loan || 0) > 0 && (
+            <div>
+              <span className="muted">차용</span>
+              <b>{won(space.loan)}원</b>
+            </div>
+          )}
           <div>
             <span className="muted">TC (아가씨)</span>
             <b>{won(tcTotal(space))}원</b>
@@ -585,6 +608,10 @@ export default function Room() {
           <div className="grand">
             <span>합계</span>
             <b>{won(spaceTotal(space))}원</b>
+          </div>
+          <div className="alloc-line">
+            <span>할당값 (회사 입금)</span>
+            <b>{won(allocTotal(space))}원</b>
           </div>
         </div>
         <button className="btn btn-primary" onClick={() => navigate(`/bill/${space.id}`)}>

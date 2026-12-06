@@ -171,6 +171,17 @@ export default function MenuSettings() {
               onChange={(e) => updateMenu(m.id, { price: Number(e.target.value) })}
             />
             <span className="won-label">원</span>
+            <select
+              className="alloc-sel"
+              value={m.allocTier || ''}
+              onChange={(e) =>
+                updateMenu(m.id, { allocTier: e.target.value as '' | '12' | '17' })
+              }
+            >
+              <option value="">할당-</option>
+              <option value="12">12년산</option>
+              <option value="17">17년산</option>
+            </select>
             <button className="icon-btn" onClick={() => removeMenu(m.id)} aria-label="삭제">
               🗑
             </button>

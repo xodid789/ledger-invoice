@@ -19,6 +19,14 @@ function autoFreeOrders(orders: OrderItem[], freeCount: number): OrderItem[] {
   return orders.map((o) => ({ ...o, service: take[o.id] || 0 }))
 }
 
+// 술 1병당 할당값 (사장들 와리 제외 후 회사 입금분)
+function allocPerBottle(tier: string, customer: string): number {
+  const si = (customer || '').includes('시영')
+  if (tier === '12') return si ? 80000 : 100000
+  if (tier === '17') return si ? 100000 : 140000
+  return 0
+}
+
 interface Store {
   now: number // 1초마다 갱신되는 현재 시각(진행 중 TC 계산용)
   spaces: Space[]
@@ -39,6 +47,7 @@ interface Store {
   girlElapsed: (g: Girl) => string // "1시간 20분"
   girlsIn: (space: Space) => Girl[]
   tcTotal: (space: Space) => number // 방 TC 합
+  allocTotal: (space: Space) => number // 할당값 (TC + 술 할당)
   roomFee: (space: Space) => number // 룸티 (사용 중이면 부과)
   spaceTotal: (space: Space) => number // 주대 + TC + 룸티
   isOccupied: (space: Space) => boolean
@@ -48,6 +57,7 @@ interface Store {
   setCustomer: (spaceId: string, name: string) => void
   setHeadcount: (spaceId: string, n: number) => void
   setCardRatio: (spaceId: string, n: number) => void
+  setLoan: (spaceId: string, amount: number) => void
   addOrder: (spaceId: string, menu: MenuItem) => void
   addCustomOrder: (spaceId: string, name: string, price: number) => void
   changeQty: (spaceId: string, orderId: string, delta: number) => void
@@ -214,6 +224,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       0,
     )
   const tcTotal = (space: Space) => girlsIn(space).reduce((s, g) => s + girlAmount(g), 0)
+  // 할당값 = 아가씨 TC + 술 할당(판매 병수 × 병당 할당값)
+  const drinkAlloc = (space: Space) =>
+    space.orders.reduce((s, o) => {
+      const item = menu.find((m) => m.id === o.menuId)
+      const sold = o.qty - Math.min(o.service || 0, o.qty)
+      return s + sold * allocPerBottle(item?.allocTier || '', space.customer)
+    }, 0)
+  const allocTotal = (space: Space) => tcTotal(space) + drinkAlloc(space)
   const isOccupied = (space: Space) =>
     space.customer.trim() !== '' ||
     space.orders.length > 0 ||
@@ -228,7 +246,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       : settings.roomCharge
   }
   const spaceTotal = (space: Space) =>
-    drinkTotal(space) + sideTotal(space) + expenseTotal(space) + tcTotal(space) + roomFee(space)
+    drinkTotal(space) +
+    sideTotal(space) +
+    expenseTotal(space) +
+    tcTotal(space) +
+    roomFee(space) +
+    (space.loan || 0)
 
   const memberName = (memberId: string | null) =>
     members.find((m) => m.id === memberId)?.name ?? '무소속'
@@ -250,6 +273,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const v = Math.max(0, Math.min(100, Math.round(n || 0)))
     setSpaces((prev) => prev.map((s) => (s.id === spaceId ? { ...s, cardRatio: v } : s)))
     void storage.updateSpace(spaceId, { cardRatio: v })
+  }
+
+  const setLoan = (spaceId: string, amount: number) => {
+    const v = Math.max(0, Math.round(amount || 0))
+    setSpaces((prev) => prev.map((s) => (s.id === spaceId ? { ...s, loan: v } : s)))
+    void storage.updateSpace(spaceId, { loan: v })
   }
 
   const addOrder = (spaceId: string, m: MenuItem) => {
@@ -362,7 +391,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setSpaces((prev) =>
       prev.map((s) =>
         s.id === spaceId
-          ? { ...s, customer: '', orders: [], tcLog: [], drinkLog: [], girls: [], sides: [], expenses: [], headcount: 0, service3plus1: false, cardRatio: 0, openedAt: null }
+          ? { ...s, customer: '', orders: [], tcLog: [], drinkLog: [], girls: [], sides: [], expenses: [], headcount: 0, service3plus1: false, cardRatio: 0, loan: 0, openedAt: null }
           : s,
       ),
     )
@@ -374,6 +403,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     void storage.updateSpace(spaceId, { headcount: 0 })
     void storage.updateSpace(spaceId, { service3plus1: false })
     void storage.updateSpace(spaceId, { cardRatio: 0 })
+    void storage.updateSpace(spaceId, { loan: 0 })
   }
 
   // --- 아가씨 ---
@@ -558,6 +588,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         headcount: 0,
         service3plus1: false,
         cardRatio: 0,
+        loan: 0,
         openedAt: null,
       })),
     )
@@ -570,6 +601,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       void storage.updateSpace(s.id, { headcount: 0 })
       void storage.updateSpace(s.id, { service3plus1: false })
       void storage.updateSpace(s.id, { cardRatio: 0 })
+      void storage.updateSpace(s.id, { loan: 0 })
     })
     const s = { ...settings, venueOpenedAt: null }
     setSettings(s)
@@ -602,6 +634,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         tc: tcTotal(space),
         total,
         cardRatio: space.cardRatio || 0,
+        loan: space.loan || 0,
+        alloc: allocTotal(space),
       }
       setBills((prev) => [rec, ...prev])
       void storage.insertBill(rec)
@@ -632,6 +666,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     girlElapsed,
     girlsIn,
     tcTotal,
+    allocTotal,
     roomFee,
     spaceTotal,
     isOccupied,
@@ -640,6 +675,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setCustomer,
     setHeadcount,
     setCardRatio,
+    setLoan,
     addOrder,
     addCustomOrder,
     changeQty,

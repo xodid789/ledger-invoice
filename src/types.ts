@@ -71,6 +71,7 @@ export interface Space {
   headcount: number // 손님 인원수 (RT 계산용)
   service3plus1: boolean // 3+1 서비스 적용 여부
   cardRatio: number // 카드 결제 비율(%) 0~100
+  loan: number // 차용 금액(원)
   openedAt: number | null // 첫 주문/입장 시각, null이면 빈 곳
 }
 
@@ -89,6 +90,7 @@ export interface MenuItem {
   name: string
   abbr: string // 현황판 약칭
   price: number
+  allocTier?: '' | '12' | '17' // 할당 등급: 12년산 / 17년산 / 없음
 }
 
 // 저장된 계산서 1장 (방 마감 시 스냅샷) — 라이브 데이터가 지워져도 그대로 보인다.
@@ -114,6 +116,8 @@ export interface BillRecord {
   tc: number
   total: number
   cardRatio: number
+  loan: number // 차용
+  alloc: number // 할당값(아가씨 TC + 술 할당)
 }
 
 export interface ClosureRoom {

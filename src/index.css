@@ -1419,6 +1419,28 @@ select {
 .lux-split-row--card .lux-amt {
   color: #a9823c;
 }
+.alloc-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 6px;
+  font-weight: 800;
+}
+.alloc-line span {
+  color: var(--primary);
+}
+.alloc-line b {
+  color: var(--primary);
+  font-size: 17px;
+}
+.alloc-sel {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 6px;
+  font-size: 13px;
+  background: var(--surface);
+  color: var(--text);
+}
 .lux-qty em {
   font-style: normal;
   color: #a9823c;

@@ -17,6 +17,13 @@ export default function History() {
   const today = todayStr()
   const todays = bills.filter((b) => b.day === today).sort((a, b) => b.closedAt - a.closedAt)
   const total = todays.reduce((s, b) => s + b.total, 0)
+  const allocSum = todays.reduce((s, b) => s + (b.alloc || 0), 0)
+  const byCust = new Map<string, number>()
+  todays.forEach((b) => {
+    const c = b.customer || '(이름없음)'
+    byCust.set(c, (byCust.get(c) || 0) + (b.alloc || 0))
+  })
+  const custRows = [...byCust.entries()].sort((a, b) => b[1] - a[1])
   const open = bills.find((b) => b.id === openId) || null
 
   return (
@@ -27,7 +34,25 @@ export default function History() {
       <div className="summary-card">
         <div className="summary-card__label">오늘 계산 {todays.length}건 · 합계</div>
         <div className="summary-card__big">{won(total)}원</div>
+        <div className="summary-card__label" style={{ marginTop: 6 }}>
+          할당값 합계 {won(allocSum)}원
+        </div>
       </div>
+
+      {custRows.length > 0 && (
+        <>
+          <h2 className="section-title">사장별 할당값</h2>
+          <div className="name-list">
+            {custRows.map(([c, a]) => (
+              <div className="name-row" key={c}>
+                <span className="name-row__name">{c}</span>
+                <span className="name-row__amt">{won(a)}원</span>
+              </div>
+            ))}
+          </div>
+          <h2 className="section-title">계산서</h2>
+        </>
+      )}
 
       {todays.length === 0 ? (
         <p className="muted">
@@ -49,7 +74,9 @@ export default function History() {
                 </div>
                 <div className="stime">{hm(b.closedAt)}</div>
               </div>
-              <div className="sr">{won(b.total)}원</div>
+              <div className="sr">
+                {won(b.total)}원<div className="scnt">할당 {won(b.alloc || 0)}원</div>
+              </div>
             </button>
           ))}
         </div>
@@ -97,6 +124,7 @@ export default function History() {
               orders={open.orders}
               sides={open.sides ?? []}
               expenses={open.expenses}
+              loan={open.loan || 0}
               rt={open.rt}
               girls={open.girls}
               total={open.total}

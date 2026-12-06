@@ -47,6 +47,7 @@ interface SpaceRow {
   headcount: number | null
   service_3plus1: boolean | null
   card_ratio: number | null
+  loan: number | null
   opened_at: number | null
 }
 const fromSpaceRow = (r: SpaceRow): Space => ({
@@ -63,6 +64,7 @@ const fromSpaceRow = (r: SpaceRow): Space => ({
   headcount: r.headcount ?? 0,
   service3plus1: r.service_3plus1 ?? false,
   cardRatio: r.card_ratio ?? 0,
+  loan: r.loan ?? 0,
   openedAt: r.opened_at,
 })
 const toSpaceRow = (p: Partial<Space>): Record<string, unknown> => {
@@ -79,6 +81,7 @@ const toSpaceRow = (p: Partial<Space>): Record<string, unknown> => {
   if (p.headcount !== undefined) row.headcount = p.headcount
   if (p.service3plus1 !== undefined) row.service_3plus1 = p.service3plus1
   if (p.cardRatio !== undefined) row.card_ratio = p.cardRatio
+  if (p.loan !== undefined) row.loan = p.loan
   if (p.openedAt !== undefined) row.opened_at = p.openedAt
   return row
 }
@@ -173,10 +176,33 @@ async function fetchHostesses(): Promise<Hostess[]> {
   return (data as HostessRow[]).map(fromHostessRow)
 }
 
+interface MenuRow {
+  id: string
+  name: string
+  abbr: string
+  price: number
+  alloc_tier: string | null
+}
+const fromMenuRow = (r: MenuRow): MenuItem => ({
+  id: r.id,
+  name: r.name,
+  abbr: r.abbr,
+  price: r.price,
+  allocTier: (r.alloc_tier as MenuItem['allocTier']) || '',
+})
+const toMenuRow = (p: Partial<MenuItem>): Record<string, unknown> => {
+  const row: Record<string, unknown> = {}
+  if (p.id !== undefined) row.id = p.id
+  if (p.name !== undefined) row.name = p.name
+  if (p.abbr !== undefined) row.abbr = p.abbr
+  if (p.price !== undefined) row.price = p.price
+  if (p.allocTier !== undefined) row.alloc_tier = p.allocTier
+  return row
+}
 async function fetchMenu(): Promise<MenuItem[]> {
   const { data, error } = await supabase.from('menu').select('*').order('price')
   if (error) throw error
-  return data as MenuItem[]
+  return (data as MenuRow[]).map(fromMenuRow)
 }
 
 async function fetchSettings(): Promise<Settings> {
@@ -210,11 +236,11 @@ async function deleteHostess(id: string): Promise<void> {
 }
 
 async function insertMenuItem(m: MenuItem): Promise<void> {
-  const { error } = await supabase.from('menu').insert(m)
+  const { error } = await supabase.from('menu').insert(toMenuRow(m))
   if (error) console.error('insertMenuItem', error)
 }
 async function updateMenuItem(id: string, patch: Partial<MenuItem>): Promise<void> {
-  const { error } = await supabase.from('menu').update(patch).eq('id', id)
+  const { error } = await supabase.from('menu').update(toMenuRow(patch)).eq('id', id)
   if (error) console.error('updateMenuItem', error)
 }
 async function deleteMenuItem(id: string): Promise<void> {
@@ -302,9 +328,9 @@ function subscribeMenu(onChange: (row: MenuItem, kind: ChangeKind) => void): Uns
       { event: '*', schema: 'public', table: 'menu' },
       (payload) => {
         if (payload.eventType === 'DELETE') {
-          onChange(payload.old as MenuItem, 'delete')
+          onChange(fromMenuRow(payload.old as MenuRow), 'delete')
         } else {
-          onChange(payload.new as MenuItem, 'upsert')
+          onChange(fromMenuRow(payload.new as MenuRow), 'upsert')
         }
       },
     )

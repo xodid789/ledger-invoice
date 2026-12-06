@@ -11,6 +11,7 @@ interface Props {
   orders: OrderItem[]
   sides: SideItem[]
   expenses: Expense[]
+  loan: number
   rt: number
   girls: BillGirl[]
   total: number
@@ -18,7 +19,7 @@ interface Props {
 }
 
 const LuxBill = forwardRef<HTMLDivElement, Props>(function LuxBill(
-  { venueName, label, customer, day, orders, sides, expenses, rt, girls, total, cardRatio },
+  { venueName, label, customer, day, orders, sides, expenses, loan, rt, girls, total, cardRatio },
   ref,
 ) {
   const isSiyoung = (customer || '').includes('시영')
@@ -120,6 +121,13 @@ const LuxBill = forwardRef<HTMLDivElement, Props>(function LuxBill(
                 <span className="lux-amt">{won(ex.amount)}</span>
               </div>
             ))}
+            {loan > 0 && (
+              <div className="lux-line">
+                <span className="lux-item">차용</span>
+                <span className="lux-lead" />
+                <span className="lux-amt">{won(loan)}</span>
+              </div>
+            )}
             {rt > 0 && (
               <div className="lux-line">
                 <span className="lux-item">RT</span>
