@@ -77,15 +77,9 @@ export default function Import() {
 
   const analyze = () => {
     if (mode === 'order') {
-      // 같은 방이 여러 번 나오면 총 병 수가 가장 많은 버전만 남김 (복사 중복 대비)
-      const byRoom = new Map<string, ReturnType<typeof parseReport>[number]>()
-      const totalQty = (r: ReturnType<typeof parseReport>[number]) =>
-        r.drinks.reduce((s, d) => s + d.qty, 0)
-      parseReport(text).forEach((r) => {
-        const ex = byRoom.get(r.room)
-        if (!ex || totalQty(r) > totalQty(ex)) byRoom.set(r.room, r)
-      })
-      const next: PRoom[] = [...byRoom.values()].map((r, i) => ({
+      // 같은 방이 여러 번 나오면 각각 다른 팀(턴오버)으로 봄.
+      // 먼저 나온 게 끝난 팀, 마지막 게 현재 팀.
+      const next: PRoom[] = parseReport(text).map((r, i) => ({
         key: `${r.room}-${i}`,
         roomLabel: r.room,
         spaceId: matchSpace(r.room),
@@ -160,31 +154,51 @@ export default function Import() {
   const readyExps = exps.filter((r) => r.spaceId).length
   const unmatchedDrinks = rooms.reduce((s, r) => s + r.drinks.filter((d) => !d.menuId).length, 0)
 
-  const applyOrder = () => {
-    const entries: ImportEntry[] = rooms
-      .filter((r) => r.spaceId)
-      .map((r) => ({
-        spaceId: r.spaceId,
-        customer: r.customer,
-        headcount: r.headcount,
-        orders: r.drinks
-          .filter((d) => d.menuId)
-          .map((d) => {
-            const m = menu.find((x) => x.id === d.menuId)!
-            return { menuId: m.id, name: m.name, price: m.price, qty: d.qty }
-          }),
-        girls: r.girls.map((g) => ({
-          name: g.name,
-          memberId: g.memberId,
-          startAt: g.startAt,
-          extended: g.extended,
-          amountOverride: g.amountMan != null ? g.amountMan * 10000 : null,
-          ended: g.amountMan != null,
-        })),
-      }))
+  // 같은 방(roomLabel)이 여러 번이면: 마지막이 '현재', 그 앞은 '끝난 팀'
+  const lastIdxByRoom: Record<string, number> = {}
+  rooms.forEach((r, i) => {
+    lastIdxByRoom[r.roomLabel] = i
+  })
+  const isEnded = (i: number) => rooms[i] && lastIdxByRoom[rooms[i].roomLabel] !== i
+  const isRepeat = (label: string) => rooms.filter((r) => r.roomLabel === label).length > 1
+
+  const buildOrderEntry = (r: PRoom): ImportEntry => ({
+    spaceId: r.spaceId,
+    customer: r.customer,
+    headcount: r.headcount,
+    orders: r.drinks
+      .filter((d) => d.menuId)
+      .map((d) => {
+        const m = menu.find((x) => x.id === d.menuId)!
+        return { menuId: m.id, name: m.name, price: m.price, qty: d.qty }
+      }),
+    girls: r.girls.map((g) => ({
+      name: g.name,
+      memberId: g.memberId,
+      startAt: g.startAt,
+      extended: g.extended,
+      amountOverride: g.amountMan != null ? g.amountMan * 10000 : null,
+      ended: g.amountMan != null,
+    })),
+  })
+
+  // 카드 한 개만 방에 넣기 (끝난 팀 개별 처리용)
+  const applyOne = (r: PRoom, ended: boolean) => {
+    if (!r.spaceId) return alert('방 번호를 먼저 선택해주세요.')
+    applyImport([buildOrderEntry(r)])
+    if (ended) {
+      navigate(`/room/${r.spaceId}`) // 끝난 팀 → 그 방으로 가서 계산 완료
+    } else {
+      alert(`${r.roomLabel}에 넣었어요.`)
+    }
+  }
+
+  // 현재 팀(겹치지 않는 방 + 마지막 턴)만 한꺼번에
+  const applyOrderBatch = () => {
+    const entries = rooms.filter((r, i) => r.spaceId && !isEnded(i)).map(buildOrderEntry)
     if (entries.length === 0) return alert('넣을 방이 없어요. 방 번호 매칭을 확인해주세요.')
     applyImport(entries)
-    alert(`${entries.length}개 방에 자동입력했어요.`)
+    alert(`${entries.length}개 방에 넣었어요.`)
     navigate('/')
   }
 
@@ -269,8 +283,16 @@ export default function Import() {
             매칭된 방 <b>{readyRooms}</b>/{rooms.length}개
             {unmatchedDrinks > 0 && <span className="warn"> · 미지정 술 {unmatchedDrinks}개</span>}
           </div>
-          {rooms.map((r) => (
-            <div className={`import-card${r.spaceId ? '' : ' is-bad'}`} key={r.key}>
+          {rooms.map((r, ri) => {
+            const ended = isEnded(ri)
+            const repeat = isRepeat(r.roomLabel)
+            return (
+            <div className={`import-card${r.spaceId ? '' : ' is-bad'}${ended ? ' is-ended' : ''}`} key={r.key}>
+              {repeat && (
+                <div className={`imp-badge${ended ? ' is-ended' : ' is-current'}`}>
+                  {ended ? '끝난 팀 (먼저) — 넣고 방에서 계산완료 하세요' : '현재 팀 (마지막)'}
+                </div>
+              )}
               <div className="import-card__head">
                 <select value={r.spaceId} onChange={(e) => patchRoom(r.key, { spaceId: e.target.value })}>
                   <option value="">⚠ 방 선택 ({r.roomLabel})</option>
@@ -349,15 +371,24 @@ export default function Import() {
                   ))}
                 </div>
               )}
+              {ended && (
+                <div className="pay-actions" style={{ margin: '10px 0 0' }}>
+                  <button className="btn btn-secondary" style={{ flex: 1 }} onClick={() => applyOne(r, true)}>
+                    끝난 팀 이 방에 넣기 →
+                  </button>
+                </div>
+              )}
             </div>
-          ))}
+            )
+          })}
           <div className="pay-actions">
-            <button className="btn btn-primary" style={{ flex: 1 }} onClick={applyOrder}>
-              {readyRooms}개 방에 넣기
+            <button className="btn btn-primary" style={{ flex: 1 }} onClick={applyOrderBatch}>
+              현재 팀 {rooms.filter((r, i) => r.spaceId && !isEnded(i)).length}개 방에 넣기
             </button>
           </div>
           <p className="muted" style={{ fontSize: 12 }}>
-            ※ 이 방의 술·아가씨를 입력값으로 <b>교체</b>해요(다시 넣어도 중복 안 생김).
+            ※ 방 내용을 입력값으로 <b>교체</b>해요(중복 안 생김). 같은 방이 두 번이면
+            <b> 먼저 게 끝난 팀</b> — 위 버튼으로 넣고 그 방에서 <b>계산 완료</b>한 뒤, 현재 팀을 넣으세요.
           </p>
         </>
       )}

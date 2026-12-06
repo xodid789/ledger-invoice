@@ -1871,3 +1871,26 @@ select {
   background: #228be6;
   color: #fff;
 }
+
+.import-card.is-ended {
+  border-style: dashed;
+  opacity: 0.95;
+}
+.imp-badge {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 8px;
+  margin-bottom: 8px;
+}
+.imp-badge.is-ended {
+  background: #fff0f0;
+  color: #e03131;
+  border: 1px solid #ffc9c9;
+}
+.imp-badge.is-current {
+  background: #e7f5ff;
+  color: #1971c2;
+  border: 1px solid #a5d8ff;
+}

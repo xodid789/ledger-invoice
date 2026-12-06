@@ -54,13 +54,20 @@ export function parseReport(text: string): ParsedRoom[] {
       }
       const customer = toks.slice(1, Math.max(1, nameEnd)).join(' ')
 
-      // 술: "약칭 N병" 쌍 모으기
+      // 술: "약칭 N병" 쌍 모으기. "골 12 3병"처럼 약칭이 띄어진 경우 합침.
       const drinks: ParsedDrink[] = []
       for (let i = 1; i < toks.length; i++) {
         const q = qtyTok.exec(toks[i])
-        if (q && i > 0 && !hcTok.test(toks[i - 1])) {
-          drinks.push({ abbr: toks[i - 1], qty: Number(q[1]) })
+        if (!q) continue
+        const prev = toks[i - 1]
+        if (!prev || hcTok.test(prev)) continue
+        let abbr = prev
+        if (/^\d+$/.test(prev)) {
+          const prev2 = toks[i - 2]
+          if (prev2 && !hcTok.test(prev2) && !/^\d+$/.test(prev2)) abbr = prev2 + prev
+          else continue // 숫자만 → 약칭 불명
         }
+        drinks.push({ abbr, qty: Number(q[1]) })
       }
 
       cur = { room, customer, headcount, drinks, girls: [] }
