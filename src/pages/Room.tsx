@@ -500,6 +500,7 @@ export default function Room() {
                   {ended ? ` ~ ${hm(g.endAt as number)}` : ' ~'}
                   {' · '}
                   {girlElapsed(g)}
+                  {g.extended && ' · 연장'}
                   {g.amountOverride != null && ' · 수정'}
                 </span>
                 <span className="girl-amt">{won(girlAmount(g))}원</span>

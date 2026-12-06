@@ -7,6 +7,7 @@ import Hostess from './pages/Hostess'
 import MenuSettings from './pages/MenuSettings'
 import Closing from './pages/Closing'
 import History from './pages/History'
+import Import from './pages/Import'
 import { useAuth } from './auth'
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
@@ -40,6 +41,9 @@ export default function App() {
             <NavLink to="/" end className={navClass}>
               현황판
             </NavLink>
+            <NavLink to="/import" className={navClass}>
+              자동입력
+            </NavLink>
             <NavLink to="/hostess" className={navClass}>
               아가씨
             </NavLink>
@@ -67,6 +71,7 @@ export default function App() {
           <Route path="/history" element={<History />} />
           <Route path="/settings" element={<MenuSettings />} />
           <Route path="/closing" element={<Closing />} />
+          <Route path="/import" element={<Import />} />
         </Routes>
       </main>
     </>

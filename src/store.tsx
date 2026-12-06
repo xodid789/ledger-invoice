@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
-import type { BillGirl, BillRecord, ClosureRecord, Expense, Girl, Member, MenuItem, OrderItem, PayoutRecord, Settings, SideItem, Space } from './types'
+import type { BillGirl, BillRecord, ClosureRecord, Expense, Girl, ImportEntry, Member, MenuItem, OrderItem, PayoutRecord, Settings, SideItem, Space } from './types'
 import { defaultSettings, newId, storage } from './storage'
 import { todayStr } from './lib/format'
 import { sideUnitPrice } from './lib/payment'
@@ -68,6 +68,7 @@ interface Store {
   clearSpace: (spaceId: string) => void
   // 아가씨 동작
   addGirl: (spaceId: string, g: { name: string; memberId: string | null; startAt: number }) => void
+  applyImport: (entries: ImportEntry[]) => void
   updateGirl: (spaceId: string, girlId: string, patch: Partial<Girl>) => void
   removeGirl: (spaceId: string, girlId: string) => void
   addSide: (spaceId: string, name: string) => void
@@ -679,6 +680,57 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     void storage.deletePayout(id)
   }
 
+  const applyImport = (entries: ImportEntry[]) => {
+    const now = Date.now()
+    const updated = spaces.map((s) => {
+      const e = entries.find((x) => x.spaceId === s.id)
+      if (!e) return s
+      const orders = s.orders.map((o) => ({ ...o }))
+      const drinkLog = [...(s.drinkLog ?? [])]
+      e.orders.forEach((o) => {
+        const ex = o.menuId ? orders.find((x) => x.menuId === o.menuId) : undefined
+        if (ex) ex.qty += o.qty
+        else orders.push({ id: newId(), menuId: o.menuId, name: o.name, price: o.price, qty: o.qty })
+        for (let i = 0; i < o.qty; i++)
+          drinkLog.push({ id: newId(), menuId: o.menuId, name: o.name, time: now })
+      })
+      const girls = [
+        ...(s.girls ?? []),
+        ...e.girls.map((g) => ({
+          id: newId(),
+          name: g.name.trim(),
+          memberId: g.memberId,
+          startAt: g.startAt || now,
+          endAt: null,
+          amountOverride: null,
+          extended: !!g.extended,
+        })),
+      ]
+      return {
+        ...s,
+        customer: e.customer ? e.customer : s.customer,
+        headcount: e.headcount && e.headcount > 0 ? e.headcount : s.headcount,
+        orders,
+        girls,
+        drinkLog,
+        openedAt: s.openedAt ?? now,
+      }
+    })
+    setSpaces(updated)
+    entries.forEach((e) => {
+      const s = updated.find((x) => x.id === e.spaceId)
+      if (!s) return
+      void storage.updateSpace(s.id, {
+        customer: s.customer,
+        headcount: s.headcount,
+        orders: s.orders,
+        girls: s.girls,
+        drinkLog: s.drinkLog,
+        openedAt: s.openedAt,
+      })
+    })
+  }
+
   const value: Store = {
     now,
     spaces,
@@ -739,6 +791,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     payouts,
     savePayout,
     deletePayout,
+    applyImport,
   }
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>

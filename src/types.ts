@@ -7,6 +7,15 @@ export interface OrderItem {
   service?: number // 3+1 서비스로 무료 처리된 병 수 (0~qty)
 }
 
+// 카톡 양식 자동입력 — 방 하나에 반영할 내용
+export interface ImportEntry {
+  spaceId: string
+  customer?: string
+  headcount?: number
+  orders: { menuId: string; name: string; price: number; qty: number }[]
+  girls: { name: string; memberId: string | null; startAt: number; extended?: boolean }[]
+}
+
 // 웨이터 일당 마감(정산) 기록 — 하루 1건
 export interface PayoutRecord {
   id: string // p-YYYY-MM-DD
@@ -72,6 +81,7 @@ export interface Girl {
   startAt: number // 시작 시각(ms) — 직접 지정/수정 가능
   endAt: number | null // 끝나는 시각, null이면 진행 중(현재까지 계산)
   amountOverride: number | null // 직접 수정한 금액, null이면 자동 계산
+  extended?: boolean // 연장 여부 (카톡 양식 '연')
 }
 
 export interface Space {

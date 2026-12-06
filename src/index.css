@@ -1709,3 +1709,143 @@ select {
   border-color: #228be6;
   box-shadow: 0 0 0 1.5px #228be6 inset;
 }
+
+/* ===== 자동입력 (카톡 양식) ===== */
+.import-ta {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 15px;
+  background: var(--surface);
+  color: var(--text);
+  resize: vertical;
+  line-height: 1.5;
+  box-sizing: border-box;
+}
+.import-btns {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 4px;
+  align-items: stretch;
+}
+.import-summary {
+  margin: 14px 0 8px;
+  font-size: 14px;
+  color: var(--text);
+}
+.import-summary .warn {
+  color: #e8590c;
+}
+.import-card {
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 10px;
+  background: var(--surface);
+}
+.import-card.is-bad {
+  border-color: #e8590c;
+  box-shadow: 0 0 0 1px #e8590c inset;
+}
+.import-card__head {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.import-card__head select {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+}
+.imp-cust {
+  flex: 1;
+  min-width: 80px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 14px;
+}
+.imp-hc {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.imp-hc input {
+  width: 46px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 6px;
+  background: var(--bg);
+  color: var(--text);
+  text-align: right;
+  font-size: 14px;
+}
+.import-sub {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.imp-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.imp-line select {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 13px;
+}
+.imp-line select.is-bad {
+  border-color: #e8590c;
+  color: #e8590c;
+}
+.imp-qty {
+  color: var(--muted);
+  font-size: 13px;
+}
+.imp-girl-name {
+  font-weight: 700;
+  min-width: 48px;
+}
+.imp-time {
+  width: 64px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 7px 6px;
+  background: var(--bg);
+  color: var(--text);
+  text-align: center;
+  font-size: 13px;
+}
+.imp-ext {
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.imp-ext.is-on {
+  border-color: #f06595;
+  background: #f06595;
+  color: #fff;
+}
