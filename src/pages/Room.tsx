@@ -46,6 +46,7 @@ export default function Room() {
     setHeadcount,
     setCardRatio,
     setLoan,
+    setMd,
     addOrder,
     addCustomOrder,
     changeQty,
@@ -198,6 +199,17 @@ export default function Room() {
           min={0}
           value={space.headcount || 0}
           onChange={(e) => setHeadcount(space.id, Number(e.target.value) || 0)}
+        />
+      </label>
+
+      <label className="field">
+        <span>MD (1개당 10만원)</span>
+        <input
+          type="number"
+          inputMode="numeric"
+          min={0}
+          value={space.md || 0}
+          onChange={(e) => setMd(space.id, Number(e.target.value) || 0)}
         />
       </label>
 
@@ -631,6 +643,12 @@ export default function Room() {
             <div>
               <span className="muted">RT</span>
               <b>{won(roomFee(space))}원</b>
+            </div>
+          )}
+          {(space.md || 0) > 0 && (
+            <div>
+              <span className="muted">MD{(space.md || 0) > 1 ? ` ×${space.md}` : ''}</span>
+              <b>{won((space.md || 0) * 100000)}원</b>
             </div>
           )}
           <div className="grand">

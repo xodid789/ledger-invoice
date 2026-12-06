@@ -108,6 +108,7 @@ export interface Space {
   service3plus1: boolean // 3+1 서비스 적용 여부
   cardRatio: number // 카드 결제 비율(%) 0~100
   loan: number // 차용 금액(원)
+  md?: number // MD 개수 (1개당 10만원)
   openedAt: number | null // 첫 주문/입장 시각, null이면 빈 곳
 }
 
@@ -154,6 +155,7 @@ export interface BillRecord {
   total: number
   cardRatio: number
   loan: number // 차용
+  md?: number // MD 개수
   alloc: number // 할당값(아가씨 TC + 술 할당)
 }
 

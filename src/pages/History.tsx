@@ -125,6 +125,7 @@ export default function History() {
               sides={open.sides ?? []}
               expenses={open.expenses}
               loan={open.loan || 0}
+              md={open.md || 0}
               rt={open.rt}
               girls={open.girls}
               total={open.total}

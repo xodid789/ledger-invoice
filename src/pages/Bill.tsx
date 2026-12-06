@@ -48,6 +48,7 @@ export default function Bill() {
         sides={space.sides ?? []}
         expenses={space.expenses ?? []}
         loan={space.loan || 0}
+        md={space.md || 0}
         rt={roomFee(space)}
         girls={girls}
         total={spaceTotal(space)}
