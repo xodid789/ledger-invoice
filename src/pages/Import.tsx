@@ -94,13 +94,20 @@ export default function Import() {
       }))
       setRooms(next)
     } else {
-      const next: PExp[] = parseExpenseReport(text).map((r, i) => ({
-        key: `${r.room}-${i}`,
-        roomLabel: r.room,
-        spaceId: matchSpace(r.room),
-        customer: r.customer,
-        man: r.amount,
-        memo: r.memo,
+      // 같은 방이 여러 번 나오면 금액이 가장 높은 것만 남김 (복사 중복 대비)
+      const byRoom = new Map<string, { customer: string; amount: number; memo: string }>()
+      parseExpenseReport(text).forEach((r) => {
+        const ex = byRoom.get(r.room)
+        if (!ex || r.amount > ex.amount)
+          byRoom.set(r.room, { customer: r.customer, amount: r.amount, memo: r.memo })
+      })
+      const next: PExp[] = [...byRoom.entries()].map(([room, v], i) => ({
+        key: `${room}-${i}`,
+        roomLabel: room,
+        spaceId: matchSpace(room),
+        customer: v.customer,
+        man: v.amount,
+        memo: v.memo,
         kind: 'normal',
       }))
       setExps(next)
