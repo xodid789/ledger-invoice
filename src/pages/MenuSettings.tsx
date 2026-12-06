@@ -175,13 +175,29 @@ export default function MenuSettings() {
               className="alloc-sel"
               value={m.allocTier || ''}
               onChange={(e) =>
-                updateMenu(m.id, { allocTier: e.target.value as '' | '12' | '17' })
+                updateMenu(m.id, { allocTier: e.target.value as '' | '12' | '17' | 'custom' })
               }
             >
               <option value="">할당-</option>
               <option value="12">12년산</option>
               <option value="17">17년산</option>
+              <option value="custom">직접입력</option>
             </select>
+            {m.allocTier === 'custom' && (
+              <span className="alloc-amt">
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  className="alloc-amt-input"
+                  value={m.allocAmount ? m.allocAmount / 10000 : ''}
+                  placeholder="할당"
+                  onChange={(e) =>
+                    updateMenu(m.id, { allocAmount: Math.round(Number(e.target.value) * 10000) || 0 })
+                  }
+                />
+                <span className="won-label">만</span>
+              </span>
+            )}
             <button className="icon-btn" onClick={() => removeMenu(m.id)} aria-label="삭제">
               🗑
             </button>

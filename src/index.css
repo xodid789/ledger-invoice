@@ -1441,6 +1441,21 @@ select {
   background: var(--surface);
   color: var(--text);
 }
+.alloc-amt {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.alloc-amt-input {
+  width: 48px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 6px;
+  font-size: 13px;
+  background: var(--surface);
+  color: var(--text);
+  text-align: right;
+}
 .lux-qty em {
   font-style: normal;
   color: #a9823c;

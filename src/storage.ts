@@ -182,6 +182,7 @@ interface MenuRow {
   abbr: string
   price: number
   alloc_tier: string | null
+  alloc_amount: number | null
 }
 const fromMenuRow = (r: MenuRow): MenuItem => ({
   id: r.id,
@@ -189,6 +190,7 @@ const fromMenuRow = (r: MenuRow): MenuItem => ({
   abbr: r.abbr,
   price: r.price,
   allocTier: (r.alloc_tier as MenuItem['allocTier']) || '',
+  allocAmount: Number(r.alloc_amount) || 0,
 })
 const toMenuRow = (p: Partial<MenuItem>): Record<string, unknown> => {
   const row: Record<string, unknown> = {}
@@ -197,6 +199,7 @@ const toMenuRow = (p: Partial<MenuItem>): Record<string, unknown> => {
   if (p.abbr !== undefined) row.abbr = p.abbr
   if (p.price !== undefined) row.price = p.price
   if (p.allocTier !== undefined) row.alloc_tier = p.allocTier
+  if (p.allocAmount !== undefined) row.alloc_amount = p.allocAmount
   return row
 }
 async function fetchMenu(): Promise<MenuItem[]> {

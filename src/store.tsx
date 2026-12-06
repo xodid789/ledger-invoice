@@ -20,10 +20,11 @@ function autoFreeOrders(orders: OrderItem[], freeCount: number): OrderItem[] {
 }
 
 // 술 1병당 할당값 (사장들 와리 제외 후 회사 입금분)
-function allocPerBottle(tier: string, customer: string): number {
+function allocPerBottle(tier: string, customer: string, custom = 0): number {
   const si = (customer || '').includes('시영')
   if (tier === '12') return si ? 80000 : 100000
   if (tier === '17') return si ? 100000 : 140000
+  if (tier === 'custom') return Math.max(0, Math.round(custom) || 0)
   return 0
 }
 
@@ -229,7 +230,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     space.orders.reduce((s, o) => {
       const item = menu.find((m) => m.id === o.menuId)
       const sold = o.qty - Math.min(o.service || 0, o.qty)
-      return s + sold * allocPerBottle(item?.allocTier || '', space.customer)
+      return s + sold * allocPerBottle(item?.allocTier || '', space.customer, item?.allocAmount || 0)
     }, 0)
   const allocTotal = (space: Space) => tcTotal(space) + drinkAlloc(space)
   const isOccupied = (space: Space) =>

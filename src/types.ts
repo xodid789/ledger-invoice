@@ -90,7 +90,8 @@ export interface MenuItem {
   name: string
   abbr: string // 현황판 약칭
   price: number
-  allocTier?: '' | '12' | '17' // 할당 등급: 12년산 / 17년산 / 없음
+  allocTier?: '' | '12' | '17' | 'custom' // 할당 등급: 12년산 / 17년산 / 직접입력 / 없음
+  allocAmount?: number // allocTier==='custom'일 때 병당 할당가(원)
 }
 
 // 저장된 계산서 1장 (방 마감 시 스냅샷) — 라이브 데이터가 지워져도 그대로 보인다.
